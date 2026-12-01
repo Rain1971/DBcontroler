@@ -5,7 +5,7 @@
 //!
 //! Pantallas: `inicio`, `conexion`, `editor`, `autocompletado`,
 //! `resultados`, `ayuda`, `tabla`, `estructura`, `disenador`, `diagrama`,
-//! `constructor`, `subconsultas`, `subconsultas-dentro`, `agrupar`, `asistente`, `plan`, `graficos`, `servidor`, `ajustes`,
+//! `constructor`, `subconsultas`, `subconsultas-dentro`, `agrupar`, `unir-columnas`, `asistente`, `plan`, `graficos`, `servidor`, `ajustes`,
 //! `busqueda` e `historial`. Con el sufijo `-claro`, en tema claro.
 
 use std::cell::RefCell;
@@ -254,6 +254,24 @@ fn ir_a(app: &Rc<App>, pantalla: &str) {
                     if let Some(id) = p.ids_cajas().get(1) {
                         p.entrar(*id);
                     }
+                })
+            })
+        }),
+        "unir-columnas" => con_demo(app, move |c| {
+            con_catalogo(c, move |c| {
+                let sql = "SELECT c.nombre, pr.nombre AS producto\nFROM clientes c, productos pr";
+                pantallas::constructor::abrir_y(&a, &c, sql.into(), |p| {
+                    let p = p.clone();
+                    // Tras dibujar las tarjetas: clientes.ciudad sobre productos.nombre.
+                    glib::timeout_add_local_once(Duration::from_millis(800), move || {
+                        let ids = p.ids_cajas();
+                        if ids.len() == 2 && p.soltar_columna((ids[0], "ciudad"), (ids[1], "nombre")) {
+                            let p2 = p.clone();
+                            glib::timeout_add_local_once(Duration::from_millis(500), move || p2.menu_primera_union());
+                        } else {
+                            eprintln!("no se pudo soltar la columna");
+                        }
+                    });
                 })
             })
         }),

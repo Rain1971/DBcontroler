@@ -132,7 +132,10 @@ Diagrama ER interactivo dibujado con cairo:
 ### Constructor visual y asistente guiado
 
 * **Constructor visual**: las tablas se arrastran a un lienzo y las uniones
-  por clave foránea se crean solas (pulsando el símbolo se cambia el tipo).
+  por clave foránea se crean solas. Si no hay clave foránea, se arrastra
+  una columna sobre la columna de la otra tabla para unirlas. Pulsando el
+  símbolo de la línea se elige el tipo: INNER, LEFT («todas las de A,
+  tengan o no pareja en B»), RIGHT, FULL o CROSS.
   Se marcan las columnas y abajo se eligen alias, agregados, orden, filtros
   y límite. El **SQL se genera en vivo** y es editable: si se cambia a mano,
   el lienzo se actualiza.

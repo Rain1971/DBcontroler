@@ -259,6 +259,39 @@ impl ModeloConsulta {
         id
     }
 
+    /// Une a mano dos columnas de cajas distintas (`a = b`). Si ya hay una
+    /// unión entre esas cajas se le añade la pareja (una cruzada pasa a
+    /// interna); si no, se crea una interna con `a` a la izquierda. Devuelve
+    /// la posición de la unión.
+    pub fn unir_columnas(&mut self, a: &RefColumna, b: &RefColumna) -> Result<usize> {
+        if a.nodo == b.nodo {
+            return Err(Error::Invalido("Las dos columnas son de la misma caja: arrastre sobre una columna de otra tabla".into()));
+        }
+        if self.nodo(a.nodo).is_none() || self.nodo(b.nodo).is_none() {
+            return Err(Error::Invalido("Esa caja ya no está en la consulta".into()));
+        }
+        if let Some(i) = self.uniones.iter().position(|u| (u.izquierda, u.derecha) == (a.nodo, b.nodo) || (u.izquierda, u.derecha) == (b.nodo, a.nodo)) {
+            let u = &mut self.uniones[i];
+            let pareja = if u.izquierda == a.nodo { (a.columna.clone(), b.columna.clone()) } else { (b.columna.clone(), a.columna.clone()) };
+            if !u.parejas.iter().any(|p| p.0.eq_ignore_ascii_case(&pareja.0) && p.1.eq_ignore_ascii_case(&pareja.1)) {
+                u.parejas.push(pareja);
+                u.de_foranea = false;
+            }
+            if u.tipo == TipoUnion::Cruzada {
+                u.tipo = TipoUnion::Interna;
+            }
+            return Ok(i);
+        }
+        self.uniones.push(Union {
+            tipo: TipoUnion::Interna,
+            izquierda: a.nodo,
+            derecha: b.nodo,
+            parejas: vec![(a.columna.clone(), b.columna.clone())],
+            de_foranea: false,
+        });
+        Ok(self.uniones.len() - 1)
+    }
+
     /// Quita una tabla y todo lo que la menciona (uniones, columnas,
     /// filtros, orden).
     pub fn quitar_tabla(&mut self, id: IdNodo) {
@@ -325,7 +358,7 @@ impl ModeloConsulta {
             grupo.retain(|id| !unidas.contains(id));
             for id in grupo {
                 if let Some(n) = self.nodo(id) {
-                    v.push(format!("La tabla {} no está unida a las demás: saldrá un producto cartesiano.", n.alias));
+                    v.push(format!("La tabla {} no está unida a las demás: saldrá un producto cartesiano (arrastre una columna sobre otra para unirlas).", n.alias));
                 }
             }
         }

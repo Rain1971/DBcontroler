@@ -323,6 +323,36 @@ pub(crate) fn abrir_y(app: &Rc<App>, c: &Rc<ConexionUi>, sql: String, despues: i
 }
 
 impl PestanaConstructor {
+    /// Suelta una columna sobre otra como lo haría el ratón, emitiendo la
+    /// señal «drop» del destino de la fila (capturas y pruebas).
+    pub(crate) fn soltar_columna(self: &Rc<Self>, origen: (IdNodo, &str), destino: (IdNodo, &str)) -> bool {
+        let fila = {
+            let t = self.tarjetas.borrow();
+            t.get(&destino.0).and_then(|t| t.columnas.iter().find(|(c, _)| c == destino.1)).and_then(|(_, cb)| cb.parent())
+        };
+        let Some(fila) = fila else { return false };
+        let controles = fila.observe_controllers();
+        let destino_drop = (0..controles.n_items()).filter_map(|i| controles.item(i)).find_map(|o| o.downcast::<gtk::DropTarget>().ok());
+        let Some(d) = destino_drop else { return false };
+        let valor = glib::Bytes::from(format!("{}\t{}", origen.0, origen.1).as_bytes()).to_value();
+        d.emit_by_name::<bool>("drop", &[&glib::BoxedValue(valor), &0f64, &0f64])
+    }
+
+    /// Abre el menú de la primera unión (capturas).
+    pub(crate) fn menu_primera_union(self: &Rc<Self>) {
+        let punto = {
+            let m = self.actual();
+            let t = self.tarjetas.borrow();
+            m.uniones.first().and_then(|u| {
+                let (a, b) = (t.get(&u.izquierda)?, t.get(&u.derecha)?);
+                self.extremos(a, b, u.parejas.first())
+            })
+        };
+        if let Some((x1, y1, x2, y2)) = punto {
+            self.clic_lienzo((x1 + x2) / 2.0, (y1 + y2) / 2.0);
+        }
+    }
+
     /// Ids de las cajas del nivel actual (capturas).
     pub(crate) fn ids_cajas(&self) -> Vec<IdNodo> {
         self.actual().tablas.iter().map(|n| n.id).collect()
@@ -656,7 +686,7 @@ impl PestanaConstructor {
         }
         let ayuda = widgets::etiqueta(
             if ruta.is_empty() {
-                "Ctrl+clic en el título de las cajas para elegirlas y agruparlas; doble clic en una subconsulta para entrar."
+                "Arrastre una columna sobre otra para unirlas y pulse el símbolo de la línea para LEFT JOIN · Ctrl+clic en títulos para agrupar"
             } else {
                 "Editando una subconsulta: lo de abajo (columnas, filtros, opciones) es de este nivel."
             },
@@ -1018,7 +1048,7 @@ impl PestanaConstructor {
             self.estado.set_text(if unida {
                 "Unida automáticamente por su clave foránea. Pulse el símbolo de la línea para cambiar el tipo de unión."
             } else {
-                "No hay clave foránea con las otras tablas: se combinarán todas las filas."
+                "Sin clave foránea con las otras tablas: arrastre una columna sobre la columna de la otra tabla para unirlas."
             });
         }
         self.reconstruir(true);
@@ -1136,6 +1166,7 @@ impl PestanaConstructor {
                         p.marcar_columna(id, &nombre, b.is_active());
                     }
                 });
+                self.arrastre_de_columna(&fila, &cb, n.id, &col.nombre);
                 columnas.push((col.nombre.clone(), cb));
                 marcas.push((col.nombre.clone(), marca));
             }
@@ -1573,6 +1604,61 @@ impl PestanaConstructor {
         Some(if ax1 <= bx0 { (ax1, ya, bx0, yb) } else if bx1 <= ax0 { (ax0, ya, bx1, yb) } else { (ax1, ya, bx1, yb) })
     }
 
+    /// Una fila de columna se arrastra sobre otra columna para unirlas. El
+    /// arrastre lleva `glib::Bytes` (no texto) para no confundirse con las
+    /// tablas que llegan del navegador.
+    fn arrastre_de_columna(self: &Rc<Self>, fila: &gtk::Box, etiqueta: &gtk::CheckButton, nodo: IdNodo, columna: &str) {
+        let fuente = gtk::DragSource::new();
+        fuente.set_actions(gtk::gdk::DragAction::COPY);
+        let datos = format!("{nodo}\t{columna}");
+        fuente.connect_prepare(move |_, _, _| Some(gtk::gdk::ContentProvider::for_value(&glib::Bytes::from(datos.as_bytes()).to_value())));
+        let e = etiqueta.clone();
+        fuente.connect_drag_begin(move |f, _| {
+            f.set_icon(Some(&gtk::WidgetPaintable::new(Some(&e))), 0, 0);
+        });
+        fila.add_controller(fuente);
+        let destino = gtk::DropTarget::new(glib::Bytes::static_type(), gtk::gdk::DragAction::COPY);
+        let f2 = fila.clone();
+        destino.connect_enter(move |_, _, _| {
+            f2.add_css_class("destino-union");
+            gtk::gdk::DragAction::COPY
+        });
+        let f2 = fila.clone();
+        destino.connect_leave(move |_| f2.remove_css_class("destino-union"));
+        let (yo, f2, columna) = (Rc::downgrade(self), fila.clone(), columna.to_string());
+        destino.connect_drop(move |_, v, _, _| {
+            f2.remove_css_class("destino-union");
+            let Some(p) = yo.upgrade() else { return false };
+            let Ok(b) = v.get::<glib::Bytes>() else { return false };
+            let Some((origen, col_origen)) = std::str::from_utf8(&b).ok().and_then(|t| t.split_once('\t')) else { return false };
+            let Ok(origen) = origen.parse::<IdNodo>() else { return false };
+            let a = RefColumna { nodo: origen, columna: col_origen.to_string() };
+            let b = RefColumna { nodo, columna: columna.clone() };
+            let r = p.actual_mut().unir_columnas(&a, &b);
+            match r {
+                Ok(_) => {
+                    let (aa, ab) = {
+                        let m = p.actual();
+                        (m.nodo(a.nodo).map(|n| n.alias.clone()).unwrap_or_default(), m.nodo(b.nodo).map(|n| n.alias.clone()).unwrap_or_default())
+                    };
+                    p.generar();
+                    p.estado.set_text(&format!(
+                        "Unidas {aa}.{} = {ab}.{}. Pulse el símbolo de la línea para elegir LEFT JOIN u otro tipo.",
+                        a.columna, b.columna
+                    ));
+                    true
+                }
+                Err(e) => {
+                    if let Some(app) = p.app.upgrade() {
+                        app.avisos.mostrar(&e.to_string(), TipoAviso::Info);
+                    }
+                    false
+                }
+            }
+        });
+        fila.add_controller(destino);
+    }
+
     fn clic_lienzo(self: &Rc<Self>, x: f64, y: f64) {
         let indice = {
             let m = self.actual();
@@ -1586,12 +1672,27 @@ impl PestanaConstructor {
             })
         };
         let Some(i) = indice else { return };
+        // Explicación con los alias de las dos cajas.
+        let (a, b, actual) = {
+            let m = self.actual();
+            let u = &m.uniones[i];
+            let al = |id| m.nodo(id).map(|n| n.alias.clone()).unwrap_or_default();
+            (al(u.izquierda), al(u.derecha), u.tipo)
+        };
         let mut acciones: Vec<(String, &'static str, Rc<dyn Fn()>)> = UNIONES
             .iter()
-            .map(|(t, s, d)| {
+            .map(|(t, s, _)| {
+                let d = match t {
+                    TipoUnion::Interna => format!("Solo las filas de {a} con pareja en {b} (INNER JOIN)"),
+                    TipoUnion::Izquierda => format!("Todas las de {a}, tengan o no pareja en {b} (LEFT JOIN)"),
+                    TipoUnion::Derecha => format!("Todas las de {b}, tengan o no pareja en {a} (RIGHT JOIN)"),
+                    TipoUnion::Completa => format!("Todas las de {a} y todas las de {b} (FULL JOIN)"),
+                    TipoUnion::Cruzada => format!("Cada fila de {a} con cada fila de {b} (CROSS JOIN)"),
+                };
+                let marca = if *t == actual { "✓ " } else { "" };
                 let (yo, t) = (Rc::downgrade(self), *t);
                 (
-                    format!("{s}  {d}"),
+                    format!("{marca}{s}  {d}"),
                     "",
                     Rc::new(move || {
                         if let Some(p) = yo.upgrade() {

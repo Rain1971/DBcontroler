@@ -1201,4 +1201,23 @@ mod tests {
         assert_eq!(cols, ["cuenta", "cuenta_2"]);
         assert!(m.problemas().is_empty(), "{:?}", m.problemas());
     }
+
+    #[test]
+    fn union_manual_entre_columnas() {
+        let cat = ejemplo_completo::tienda();
+        let mut m = ModeloConsulta { agrupacion_automatica: true, ..Default::default() };
+        let c = m.anadir_tabla(&cat, RefTabla::new(None, "clientes"), 0.0, 0.0);
+        let pr = m.anadir_tabla(&cat, RefTabla::new(None, "productos"), 300.0, 0.0);
+        assert!(m.uniones.is_empty());
+        let rc = |nodo, c: &str| RefColumna { nodo, columna: c.into() };
+        assert!(m.unir_columnas(&rc(c, "id"), &rc(c, "nombre")).is_err());
+        assert_eq!(m.unir_columnas(&rc(c, "nombre"), &rc(pr, "nombre")).unwrap(), 0);
+        // Otra pareja en sentido contrario va a la misma unión, orientada.
+        assert_eq!(m.unir_columnas(&rc(pr, "id"), &rc(c, "id")).unwrap(), 0);
+        assert_eq!(m.uniones[0].parejas, vec![("nombre".to_string(), "nombre".to_string()), ("id".to_string(), "id".to_string())]);
+        m.uniones[0].tipo = TipoUnion::Izquierda;
+        let g = generar_sql(&m, Dialecto::Sqlite).unwrap();
+        assert!(g.contains("LEFT JOIN productos p ON c.nombre = p.nombre AND c.id = p.id"), "{g}");
+        assert!(m.problemas().is_empty());
+    }
 }
