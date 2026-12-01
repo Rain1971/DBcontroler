@@ -1,0 +1,1077 @@
+/* ─────────────────────────────────────────────────────────────────────
+   DBcontroler · estilo de cristal ("liquid glass")
+
+   El desenfoque de lo que hay detrás lo pone el compositor (Hyprland:
+   windowrule/layerrule blur). Aquí solo hay capas translúcidas, un brillo
+   especular arriba, bordes finos y sombras suaves.
+
+   Para personalizarlo, cree ~/.config/dbcontroler/estilo.css: se carga encima
+   de este, así que basta con escribir las reglas que se quieran cambiar.
+   La opacidad del fondo se ajusta desde Ajustes.
+   ───────────────────────────────────────────────────────────────────── */
+
+@define-color glass_bg      rgba(28, 24, 40, 0.38);
+@define-color glass_hi      rgba(255, 255, 255, 0.16);
+@define-color glass_lo      rgba(255, 255, 255, 0.03);
+@define-color glass_edge    rgba(255, 255, 255, 0.16);
+@define-color text          #e6e3f5;
+@define-color dim           rgba(230, 227, 245, 0.55);
+@define-color faint         rgba(230, 227, 245, 0.52);
+@define-color lavender      #b4befe;
+@define-color mauve         #cba6f7;
+@define-color blue          #89b4fa;
+@define-color sky           #89dceb;
+@define-color teal          #94e2d5;
+@define-color green         #a6e3a1;
+@define-color yellow        #f9e2af;
+@define-color peach         #fab387;
+@define-color red           #f38ba8;
+@define-color ink           #1e1b2e;
+
+/* ── Ventana ── */
+window.dbcontroler {
+  font-size: 13px;
+  font-weight: 500;
+  color: @text;
+  border-radius: 20px;
+  border: 1px solid @glass_edge;
+  background-color: rgba(24, 20, 36, 0.55);
+  background-image:
+    radial-gradient(circle at 12% 0%, rgba(203, 166, 247, 0.16), rgba(203, 166, 247, 0) 45%),
+    radial-gradient(circle at 100% 100%, rgba(137, 180, 250, 0.12), rgba(137, 180, 250, 0) 50%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 30%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 0 30px rgba(255, 255, 255, 0.03);
+}
+window.dbcontroler.maximized, window.dbcontroler.fullscreen, window.dbcontroler.tiled { border-radius: 0; }
+window.dbcontroler > decoration, window.dialogo-cristal > decoration {
+  border-radius: 20px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(0, 0, 0, 0.10);
+}
+window.dbcontroler.tiled > decoration, window.dbcontroler.maximized > decoration { box-shadow: none; border-radius: 0; }
+
+/* ── Barra de título propia ── */
+.barra-titulo {
+  min-height: 48px;
+  padding: 0 10px 0 14px;
+  background: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.barra-titulo .marca { font-size: 15px; font-weight: 800; letter-spacing: 1px; }
+.barra-titulo .marca-sub { color: @dim; font-size: 11px; font-weight: 500; }
+.barra-titulo .titulo-seccion { color: @dim; font-weight: 600; }
+windowcontrols { margin: 0; }
+windowcontrols > button, windowcontrols > button:backdrop { min-height: 26px; }
+windowcontrols > button {
+  min-width: 26px; min-height: 26px;
+  margin: 0 3px;
+  padding: 0;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background-color: rgba(255, 255, 255, 0.07);
+  background-image: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition: all 180ms ease;
+}
+windowcontrols > button image { -gtk-icon-size: 12px; color: @dim; }
+windowcontrols > button:hover { background-color: rgba(255, 255, 255, 0.16); }
+windowcontrols > button:hover image { color: @text; }
+windowcontrols > button.close:hover { background-color: rgba(243, 139, 168, 0.85); border-color: rgba(255, 255, 255, 0.4); }
+windowcontrols > button.close:hover image { color: @ink; }
+
+/* ── Barra lateral ── */
+.lateral {
+  margin: 10px 0 12px 12px;
+  padding: 10px 8px;
+  min-width: 196px;
+  border-radius: 18px;
+  border: 1px solid @glass_edge;
+  background-color: @glass_bg;
+  background-image:
+    linear-gradient(180deg, @glass_hi 0%, @glass_lo 40%, rgba(255,255,255,0.0) 60%, rgba(255,255,255,0.04) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.22),
+    inset 0 0 12px rgba(255, 255, 255, 0.04),
+    0 6px 18px rgba(0, 0, 0, 0.30);
+}
+.lateral .seccion { color: @faint; font-size: 10px; font-weight: 700; letter-spacing: 2px; margin: 10px 10px 4px 10px; }
+button.nav {
+  padding: 9px 12px;
+  margin: 2px 0;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: none;
+  box-shadow: none;
+  color: @dim;
+  transition: all 200ms ease;
+}
+button.nav image { color: @dim; -gtk-icon-size: 16px; transition: all 200ms ease; }
+button.nav label { color: inherit; font-weight: 600; }
+button.nav:hover { background-color: rgba(255, 255, 255, 0.08); color: @text; }
+button.nav:hover image { color: @lavender; }
+button.nav:checked {
+  color: @ink;
+  border-color: rgba(255, 255, 255, 0.35);
+  background-image: linear-gradient(135deg, rgba(203, 166, 247, 0.95), rgba(180, 190, 254, 0.85));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 2px 12px rgba(180, 160, 255, 0.40);
+}
+button.nav:checked image { color: @ink; }
+.lateral .pie { color: @faint; font-size: 10px; margin: 4px 10px; }
+button.nav .contador, .contador {
+  min-width: 18px;
+  padding: 0 6px;
+  border-radius: 99px;
+  font-size: 10px;
+  font-weight: 700;
+  color: @ink;
+  background-color: @peach;
+}
+
+/* ── Contenido ── */
+.contenido { padding: 18px 22px 18px 22px; }
+.titulo-pantalla { font-size: 22px; font-weight: 800; }
+.subtitulo { color: @dim; font-weight: 500; }
+.dim { color: @dim; }
+.tenue { color: @faint; }
+.pequeno { font-size: 11px; }
+.grande { font-size: 17px; font-weight: 700; }
+.numero { font-feature-settings: "tnum"; }
+.etiqueta-seccion { color: @faint; font-size: 10px; font-weight: 700; letter-spacing: 2px; margin-top: 6px; }
+.monoespacio { font-family: "JetBrains Mono", "MesloLGS NF", monospace; }
+.error-texto { color: @red; }
+.ok-texto { color: @green; }
+.aviso-texto { color: @peach; }
+.acento { color: @lavender; }
+
+/* ── Tarjetas de cristal ── */
+.tarjeta {
+  padding: 16px 18px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background-color: rgba(255, 255, 255, 0.055);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 45%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 6px 18px rgba(0, 0, 0, 0.22);
+  transition: all 220ms ease;
+}
+.tarjeta.interactiva:hover {
+  border-color: rgba(203, 166, 247, 0.40);
+  background-color: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 10px 26px rgba(0, 0, 0, 0.30);
+}
+.tarjeta.destacada {
+  border-color: rgba(180, 190, 254, 0.40);
+  background-image:
+    radial-gradient(circle at 0% 0%, rgba(203, 166, 247, 0.22), rgba(203, 166, 247, 0) 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 45%);
+}
+.tarjeta .titulo-tarjeta { font-size: 15px; font-weight: 700; }
+.tarjeta.vacia { padding: 36px; }
+.tarjeta.peligro { border-color: rgba(243, 139, 168, 0.55); background-color: rgba(243, 139, 168, 0.08); }
+.tarjeta.seleccionada { border-color: rgba(180, 190, 254, 0.75); background-color: rgba(180, 190, 254, 0.12); }
+
+.insignia {
+  min-width: 40px; min-height: 40px;
+  border-radius: 13px;
+  color: @lavender;
+  background-color: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+.insignia image { -gtk-icon-size: 20px; color: @lavender; }
+.insignia.grande { min-width: 64px; min-height: 64px; border-radius: 20px; }
+.insignia.grande image { -gtk-icon-size: 32px; }
+.insignia.activa {
+  background-image: linear-gradient(135deg, #89b4fa, #cba6f7);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 2px 12px rgba(137, 180, 250, 0.45);
+}
+.insignia.activa image { color: @ink; }
+
+.chip {
+  padding: 2px 9px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 600;
+  color: @lavender;
+  background-color: rgba(180, 190, 254, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+.chip.verde { color: @green; background-color: rgba(166, 227, 161, 0.13); }
+.chip.ambar { color: @peach; background-color: rgba(250, 179, 135, 0.14); }
+.chip.rojo { color: @red; background-color: rgba(243, 139, 168, 0.15); }
+.chip.azul { color: @blue; background-color: rgba(137, 180, 250, 0.14); }
+.chip.gris { color: @dim; background-color: rgba(255, 255, 255, 0.07); }
+
+/* Semáforo */
+.punto {
+  min-width: 10px; min-height: 10px;
+  border-radius: 99px;
+  background-color: @faint;
+}
+.punto.verde { background-color: @green; box-shadow: 0 0 9px rgba(166, 227, 161, 0.85); }
+.punto.ambar { background-color: @peach; box-shadow: 0 0 9px rgba(250, 179, 135, 0.85); }
+.punto.rojo { background-color: @red; box-shadow: 0 0 9px rgba(243, 139, 168, 0.9); }
+.punto.en-curso { background-color: @blue; animation: respirar 1.6s ease-in-out infinite; }
+@keyframes respirar {
+  0%   { opacity: 0.45; box-shadow: 0 0 2px rgba(137, 180, 250, 0.4); }
+  50%  { opacity: 1.0;  box-shadow: 0 0 12px rgba(137, 180, 250, 0.95); }
+  100% { opacity: 0.45; box-shadow: 0 0 2px rgba(137, 180, 250, 0.4); }
+}
+
+/* ── Botones ── */
+button.cristal, button.principal, button.peligro, button.plano, button.icono {
+  min-height: 0;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background-color: rgba(255, 255, 255, 0.07);
+  background-image: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  color: @text;
+  font-weight: 600;
+  transition: all 200ms ease;
+}
+button.cristal label, button.plano label, button.icono label { color: inherit; }
+button.cristal image, button.plano image, button.icono image { color: @lavender; }
+button.cristal:hover, button.icono:hover {
+  background-color: rgba(255, 255, 255, 0.13);
+  border-color: rgba(203, 166, 247, 0.45);
+}
+button.cristal:active, button.icono:active { background-color: rgba(255, 255, 255, 0.18); }
+button.plano { background: none; border-color: transparent; box-shadow: none; }
+button.plano:hover { background-color: rgba(255, 255, 255, 0.08); }
+button.icono, menubutton.icono > button { padding: 7px; border-radius: 11px; }
+menubutton.icono > button {
+  min-height: 0;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background-color: rgba(255, 255, 255, 0.07);
+  background-image: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: all 200ms ease;
+}
+menubutton.icono > button image { color: @lavender; }
+menubutton.icono > button label { color: @text; font-weight: 600; }
+.claro menubutton.icono > button label { color: #2a2540; }
+menubutton.icono > button:hover, menubutton.icono > button:checked {
+  background-color: rgba(255, 255, 255, 0.13);
+  border-color: rgba(203, 166, 247, 0.45);
+}
+flowboxchild { padding: 0; background: none; outline: none; }
+/* Con el teclado, la tarjeta enfocada se distingue. */
+flowboxchild:focus-visible { outline: 2px solid rgba(180, 190, 254, 0.85); outline-offset: 2px; border-radius: 16px; }
+button.principal {
+  color: @ink;
+  border-color: rgba(255, 255, 255, 0.40);
+  background-image: linear-gradient(135deg, #89b4fa, #b4befe 55%, #cba6f7);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 4px 16px rgba(137, 180, 250, 0.40);
+}
+button.principal label, button.principal image { color: @ink; }
+button.principal:hover { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 6px 22px rgba(180, 160, 255, 0.55); }
+button.principal:active { background-image: linear-gradient(135deg, #7aa5ef, #a5afef 55%, #bb98e8); }
+button.principal.enorme { padding: 16px 30px; border-radius: 18px; font-size: 16px; font-weight: 800; }
+button.principal.enorme image { -gtk-icon-size: 22px; }
+button.peligro { color: @red; border-color: rgba(243, 139, 168, 0.35); background-color: rgba(243, 139, 168, 0.10); }
+button.peligro label, button.peligro image { color: @red; }
+button.peligro:hover { background-color: rgba(243, 139, 168, 0.20); }
+button:disabled { opacity: 0.45; }
+button.compacto { padding: 6px 12px; font-size: 12px; }
+button.compacto image { -gtk-icon-size: 14px; }
+button.cristal.pequeno, button.peligro.pequeno, button.plano.pequeno { padding: 4px 10px; border-radius: 10px; font-size: 11px; }
+
+/* Botones de opción (tarjetas seleccionables de la guía) */
+button.opcion {
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background-color: rgba(255, 255, 255, 0.05);
+  background-image: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: all 220ms ease;
+}
+button.opcion:hover { background-color: rgba(255, 255, 255, 0.10); border-color: rgba(203, 166, 247, 0.40); }
+button.opcion:checked {
+  border-color: rgba(180, 190, 254, 0.80);
+  background-image: linear-gradient(135deg, rgba(137, 180, 250, 0.24), rgba(203, 166, 247, 0.14));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 0 18px rgba(137, 180, 250, 0.22);
+}
+button.opcion label { color: @text; }
+button.opcion .dim { color: @dim; }
+button.opcion:checked .insignia {
+  background-image: linear-gradient(135deg, #89b4fa, #cba6f7);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 2px 12px rgba(137, 180, 250, 0.45);
+}
+button.opcion:checked .insignia image { color: @ink; }
+
+/* ── Campos ── */
+entry, spinbutton, passwordentry, searchentry {
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background-color: rgba(0, 0, 0, 0.18);
+  background-image: none;
+  color: @text;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.30);
+  outline: none;
+  transition: all 180ms ease;
+}
+entry:focus-within, spinbutton:focus-within, passwordentry:focus-within, searchentry:focus-within {
+  border-color: rgba(180, 190, 254, 0.75);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.30), 0 0 0 3px rgba(180, 190, 254, 0.18);
+}
+entry.error, passwordentry.error { border-color: rgba(243, 139, 168, 0.85); }
+entry image, passwordentry image, searchentry image { color: @dim; }
+entry > text > placeholder, passwordentry > text > placeholder, searchentry > text > placeholder { color: @faint; }
+spinbutton { padding: 0; }
+spinbutton > text { padding: 0 8px; }
+spinbutton > button {
+  min-width: 28px;
+  border: none; background: none; box-shadow: none;
+  border-radius: 9px;
+  margin: 3px;
+}
+spinbutton > button image { color: @lavender; }
+spinbutton > button:hover { background-color: rgba(255, 255, 255, 0.10); }
+text selection, entry selection, label selection { background-color: rgba(180, 190, 254, 0.35); color: @text; }
+
+dropdown > button {
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background-color: rgba(255, 255, 255, 0.06);
+  background-image: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  color: @text;
+}
+dropdown > button:hover { background-color: rgba(255, 255, 255, 0.12); }
+dropdown > button arrow, dropdown > button image { color: @lavender; }
+
+checkbutton { padding: 2px; }
+checkbutton label { color: @text; }
+check, radio {
+  min-width: 16px; min-height: 16px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.30);
+  background-color: rgba(0, 0, 0, 0.18);
+  background-image: none;
+  box-shadow: none;
+  color: @ink;
+  transition: all 180ms ease;
+}
+radio { border-radius: 99px; }
+check:checked, radio:checked {
+  border-color: rgba(255, 255, 255, 0.45);
+  background-image: linear-gradient(135deg, #89b4fa, #cba6f7);
+}
+
+/* Interruptor de cristal */
+switch {
+  min-width: 46px;
+  min-height: 26px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background-color: rgba(255, 255, 255, 0.12);
+  background-image: none;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  transition: all 250ms ease;
+}
+switch:checked {
+  background-image: linear-gradient(90deg, #89b4fa, #cba6f7);
+  border-color: rgba(255, 255, 255, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 12px rgba(137, 180, 250, 0.45);
+}
+switch > slider {
+  min-width: 22px;
+  min-height: 22px;
+  margin: 1px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  background-color: rgba(255, 255, 255, 0.85);
+  background-image: linear-gradient(180deg, #ffffff, rgba(235, 235, 245, 0.9));
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+switch image { opacity: 0; }
+
+/* Deslizador cristal */
+scale { padding: 6px 0; }
+scale > trough {
+  min-height: 8px;
+  border-radius: 99px;
+  background-color: rgba(255, 255, 255, 0.10);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  border: none;
+}
+scale > trough > highlight {
+  border-radius: 99px;
+  background-image: linear-gradient(90deg, #89b4fa, #b4befe 60%, #cba6f7);
+  box-shadow: 0 0 10px rgba(137, 180, 250, 0.45);
+  border: none;
+  margin: 0;
+}
+scale > trough > slider {
+  min-width: 30px;
+  min-height: 20px;
+  margin: -7px 0;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  background-color: #ece8f4;
+  background-image:
+    radial-gradient(ellipse at 30% 20%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 60%),
+    linear-gradient(135deg, #fdfcff 0%, #e6e0f2 40%, #f3dfea 70%, #dcd6ec 100%);
+  box-shadow: inset 0 1px 0 #ffffff, inset 0 -2px 3px rgba(150, 130, 190, 0.35), 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+scale marks mark indicator { color: @faint; min-height: 4px; }
+
+/* Barras */
+progressbar > trough {
+  min-height: 8px;
+  border-radius: 99px;
+  border: none;
+  background-color: rgba(255, 255, 255, 0.10);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+progressbar > trough > progress {
+  min-height: 8px;
+  min-width: 0;
+  margin: 0;
+  border-radius: 99px;
+  border: none;
+  background-image: linear-gradient(90deg, #89b4fa, #b4befe 60%, #cba6f7);
+  box-shadow: 0 0 10px rgba(137, 180, 250, 0.45);
+}
+progressbar.uso > trough > progress { background-image: linear-gradient(90deg, #94e2d5, #89b4fa); box-shadow: none; }
+progressbar.uso.lleno > trough > progress { background-image: linear-gradient(90deg, #fab387, #f38ba8); }
+
+levelbar > trough {
+  min-height: 7px;
+  padding: 0;
+  border-radius: 99px;
+  border: none;
+  background: none;
+}
+levelbar > trough > block {
+  min-height: 7px;
+  margin: 0 2px;
+  border-radius: 99px;
+  border: none;
+  box-shadow: none;
+}
+levelbar > trough > block.empty { background-color: rgba(255, 255, 255, 0.10); }
+levelbar > trough > block.filled { background-color: @lavender; }
+levelbar.debil > trough > block.filled { background-color: @red; }
+levelbar.aceptable > trough > block.filled { background-color: @peach; }
+levelbar.buena > trough > block.filled { background-color: @blue; }
+levelbar.excelente > trough > block.filled { background-color: @green; }
+.fuerza.debil { color: @red; }
+.fuerza.aceptable { color: @peach; }
+.fuerza.buena { color: @blue; }
+.fuerza.excelente { color: @green; }
+
+/* ── Listas y tablas ── */
+list, listview, columnview, columnview > listview { background: none; color: @text; }
+list.cristal > row, listview.cristal > row {
+  padding: 8px 10px;
+  margin: 2px 0;
+  border-radius: 12px;
+  transition: all 160ms ease;
+}
+list.cristal > row:hover, listview.cristal > row:hover { background-color: rgba(255, 255, 255, 0.06); }
+list.cristal > row:selected, listview.cristal > row:selected {
+  background-color: rgba(180, 190, 254, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(180, 190, 254, 0.35);
+}
+columnview.cristal {
+  border-radius: 14px;
+  background-color: rgba(0, 0, 0, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+columnview.cristal > header {
+  background-color: rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+columnview.cristal > header > button {
+  padding: 8px 10px;
+  border: none;
+  background: none;
+  box-shadow: none;
+  color: @faint;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+columnview.cristal > header > button:hover { color: @text; }
+columnview.cristal > listview > row { padding: 0; border-radius: 0; }
+columnview.cristal > listview > row > cell { padding: 5px 10px; }
+columnview.cristal > listview > row:hover { background-color: rgba(255, 255, 255, 0.05); }
+columnview.cristal > listview > row:selected { background-color: rgba(180, 190, 254, 0.16); }
+treeexpander > expander { color: @lavender; min-width: 16px; min-height: 16px; }
+treeexpander image.tipo { color: @lavender; }
+treeexpander image.tipo.archivo { color: @blue; }
+treeexpander image.tipo.enlace { color: @teal; }
+
+.cambio.anadido { color: @green; }
+.cambio.quitado { color: @red; }
+.cambio.modificado { color: @peach; }
+.cambio.metadatos { color: @blue; }
+.cambio.tipo { color: @mauve; }
+
+/* ── Menús y emergentes ── */
+popover > contents {
+  padding: 8px;
+  border-radius: 16px;
+  border: 1px solid rgba(203, 166, 247, 0.35);
+  background-color: rgba(30, 26, 44, 0.92);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.01) 60%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 14px 32px rgba(0, 0, 0, 0.45);
+  color: @text;
+}
+popover > arrow { background: none; border: none; }
+popover listview > row, popover list > row { border-radius: 9px; padding: 6px 10px; }
+popover listview > row:hover, popover list > row:hover { background-color: rgba(203, 166, 247, 0.16); }
+popover listview > row:selected { background-color: rgba(180, 190, 254, 0.20); }
+popover modelbutton { border-radius: 9px; padding: 6px 10px; }
+popover modelbutton:hover { background-color: rgba(203, 166, 247, 0.18); }
+tooltip {
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(203, 166, 247, 0.4);
+  background-color: rgba(30, 26, 44, 0.94);
+}
+tooltip label { color: @text; }
+
+scrollbar { background: none; border: none; }
+scrollbar > range > trough { background: none; border: none; }
+scrollbar > range > trough > slider {
+  min-width: 6px; min-height: 6px;
+  border-radius: 99px;
+  border: none;
+  background-color: rgba(255, 255, 255, 0.22);
+}
+scrollbar > range > trough > slider:hover { background-color: rgba(203, 166, 247, 0.55); }
+scrolledwindow > undershoot, scrolledwindow > overshoot { background: none; }
+separator { background-color: rgba(255, 255, 255, 0.08); min-width: 1px; min-height: 1px; }
+textview, textview > text { background: none; color: @text; }
+
+/* ── Guías por pasos (conexión nueva, asistente) ── */
+.pasos { margin-bottom: 6px; }
+.paso { color: @faint; font-weight: 600; font-size: 12px; }
+.paso .numero-paso {
+  min-width: 24px; min-height: 24px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 800;
+  color: @faint;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background-color: rgba(255, 255, 255, 0.05);
+}
+.paso.hecho { color: @dim; }
+.paso.hecho .numero-paso { color: @ink; background-color: @green; border-color: transparent; }
+.paso.actual { color: @text; }
+.paso.actual .numero-paso {
+  color: @ink;
+  border-color: rgba(255, 255, 255, 0.45);
+  background-image: linear-gradient(135deg, #89b4fa, #cba6f7);
+  box-shadow: 0 0 12px rgba(137, 180, 250, 0.55);
+}
+.linea-paso { min-height: 2px; min-width: 18px; background-color: rgba(255, 255, 255, 0.10); border-radius: 2px; }
+.linea-paso.hecho { background-image: linear-gradient(90deg, #a6e3a1, #94e2d5); }
+.aviso-importante {
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(250, 179, 135, 0.45);
+  background-color: rgba(250, 179, 135, 0.10);
+}
+.aviso-importante image { color: @peach; -gtk-icon-size: 22px; }
+.aviso-importante label { color: @text; }
+.caja-info {
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(137, 180, 250, 0.30);
+  background-color: rgba(137, 180, 250, 0.08);
+}
+.caja-info image { color: @blue; }
+.caja-error {
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(243, 139, 168, 0.40);
+  background-color: rgba(243, 139, 168, 0.09);
+}
+.caja-error image { color: @red; }
+.caja-ok {
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(166, 227, 161, 0.40);
+  background-color: rgba(166, 227, 161, 0.08);
+}
+.caja-ok image { color: @green; }
+.carpeta-elegida {
+  padding: 6px 6px 6px 12px;
+  border-radius: 12px;
+  background-color: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.carpeta-elegida image { color: @lavender; }
+
+/* ── Trabajos en curso (exportar, importar) ── */
+.dock {
+  margin: 0 14px 14px 14px;
+  padding: 12px 16px;
+  border-radius: 20px;
+  border: 1px solid rgba(203, 166, 247, 0.40);
+  background-color: rgba(30, 26, 44, 0.80);
+  background-image:
+    radial-gradient(circle at 10% 0%, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0) 55%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.01) 60%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 16px 36px rgba(0, 0, 0, 0.45);
+}
+.dock .trabajo-titulo { font-weight: 700; }
+.dock .trabajo-fase { color: @lavender; font-size: 12px; }
+.dock .trabajo-datos { color: @dim; font-size: 11px; }
+.dock .trabajo-archivo { color: @faint; font-size: 11px; }
+.anillo-texto { font-size: 11px; font-weight: 800; }
+
+/* Avisos emergentes */
+.toast {
+  margin-top: 14px;
+  padding: 10px 14px 10px 16px;
+  border-radius: 99px;
+  border: 1px solid rgba(203, 166, 247, 0.45);
+  background-color: rgba(30, 26, 44, 0.92);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+.toast.error { border-color: rgba(243, 139, 168, 0.70); }
+.toast.ok { border-color: rgba(166, 227, 161, 0.60); }
+.toast image { color: @lavender; }
+.toast.error image { color: @red; }
+.toast.ok image { color: @green; }
+
+/* Diálogos propios */
+window.dialogo-cristal {
+  font-size: 13px;
+  color: @text;
+  border-radius: 20px;
+  border: 1px solid rgba(203, 166, 247, 0.40);
+  background-color: rgba(30, 26, 44, 0.94);
+  background-image:
+    radial-gradient(circle at 15% 0%, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 55%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 50%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+window.dialogo-cristal .titulo-dialogo { font-size: 16px; font-weight: 800; }
+window.dialogo-cristal .cuerpo { padding: 22px; }
+
+/* Estadísticas */
+.cifra { font-size: 24px; font-weight: 800; font-feature-settings: "tnum"; }
+.cifra.pequena { font-size: 18px; }
+.cifra-texto { color: @dim; font-size: 11px; }
+.vacio image { color: @faint; -gtk-icon-size: 56px; }
+.vacio .grande { color: @dim; }
+
+/* ─────────────────────────────────────────────────────────────────────
+   Tema claro de cristal
+   ───────────────────────────────────────────────────────────────────── */
+window.claro, window.dialogo-cristal.claro { color: #2a2540; }
+window.dbcontroler.claro {
+  border-color: rgba(255, 255, 255, 0.70);
+  background-color: rgba(246, 244, 252, 0.62);
+  background-image:
+    radial-gradient(circle at 12% 0%, rgba(136, 57, 239, 0.10), rgba(136, 57, 239, 0) 45%),
+    radial-gradient(circle at 100% 100%, rgba(30, 102, 245, 0.08), rgba(30, 102, 245, 0) 50%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 30%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+window.dialogo-cristal.claro { background-color: rgba(248, 246, 253, 0.96); border-color: rgba(136, 57, 239, 0.25); }
+.claro .barra-titulo { border-bottom-color: rgba(60, 50, 100, 0.08); }
+.claro .dim, .claro .subtitulo, .claro .barra-titulo .marca-sub, .claro .barra-titulo .titulo-seccion,
+.claro .cifra-texto, .claro .dock .trabajo-datos { color: rgba(42, 37, 64, 0.62); }
+.claro .tenue, .claro .etiqueta-seccion, .claro .lateral .seccion, .claro .lateral .pie,
+.claro .dock .trabajo-archivo, .claro columnview.cristal > header > button { color: #5a5470; }
+/* Contraste de al menos 4,5:1 sobre el cristal claro. */
+.claro .paso.hecho, .claro .paso.hecho label { color: #5a5470; }
+.claro entry > text > placeholder, .claro passwordentry > text > placeholder,
+.claro searchentry > text > placeholder { color: #6b6585; }
+.claro flowboxchild:focus-visible { outline-color: rgba(114, 135, 253, 0.9); }
+.claro .lateral {
+  border-color: rgba(255, 255, 255, 0.75);
+  background-color: rgba(255, 255, 255, 0.40);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.70) 0%, rgba(255, 255, 255, 0.15) 50%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 6px 18px rgba(60, 50, 100, 0.12);
+}
+.claro button.nav, .claro button.nav image { color: rgba(42, 37, 64, 0.65); }
+.claro button.nav:hover { background-color: rgba(60, 50, 100, 0.07); color: #2a2540; }
+.claro button.nav:hover image { color: #7287fd; }
+.claro button.nav:checked, .claro button.nav:checked image { color: #ffffff; }
+.claro button.nav:checked { background-image: linear-gradient(135deg, #8839ef, #7287fd); box-shadow: 0 2px 12px rgba(114, 135, 253, 0.40); }
+.claro .tarjeta, .claro button.opcion {
+  border-color: rgba(255, 255, 255, 0.85);
+  background-color: rgba(255, 255, 255, 0.45);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 50%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 6px 18px rgba(60, 50, 100, 0.10);
+}
+.claro button.opcion label { color: #2a2540; }
+.claro button.opcion:checked { border-color: rgba(114, 135, 253, 0.85); background-image: linear-gradient(135deg, rgba(30, 102, 245, 0.14), rgba(136, 57, 239, 0.10)); }
+.claro .tarjeta.interactiva:hover { border-color: rgba(136, 57, 239, 0.35); background-color: rgba(255, 255, 255, 0.62); }
+.claro .insignia { background-color: rgba(114, 135, 253, 0.12); }
+.claro .insignia image, .claro .acento, .claro button.cristal image, .claro button.plano image,
+.claro menubutton.icono > button image,
+.claro button.icono image, .claro treeexpander > expander, .claro treeexpander image.tipo { color: #7287fd; }
+.claro button.cristal, .claro button.icono, .claro menubutton.icono > button {
+  color: #2a2540;
+  border-color: rgba(60, 50, 100, 0.14);
+  background-color: rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 1px 3px rgba(60, 50, 100, 0.10);
+}
+.claro button.cristal:hover, .claro button.icono:hover { background-color: rgba(255, 255, 255, 0.85); }
+.claro button.plano { color: #2a2540; }
+.claro entry, .claro spinbutton, .claro passwordentry, .claro searchentry {
+  color: #2a2540;
+  border-color: rgba(60, 50, 100, 0.16);
+  background-color: rgba(255, 255, 255, 0.65);
+  box-shadow: inset 0 1px 2px rgba(60, 50, 100, 0.10);
+}
+.claro dropdown > button { color: #2a2540; border-color: rgba(60, 50, 100, 0.16); background-color: rgba(255, 255, 255, 0.60); }
+.claro checkbutton label, .claro list, .claro listview, .claro columnview, .claro textview > text { color: #2a2540; }
+.claro check, .claro radio { border-color: rgba(60, 50, 100, 0.30); background-color: rgba(255, 255, 255, 0.7); }
+.claro columnview.cristal { background-color: rgba(255, 255, 255, 0.30); border-color: rgba(255, 255, 255, 0.8); }
+.claro popover > contents, .claro tooltip, .claro .toast, .claro .dock {
+  color: #2a2540;
+  border-color: rgba(136, 57, 239, 0.25);
+  background-color: rgba(250, 248, 254, 0.95);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 12px 30px rgba(60, 50, 100, 0.20);
+}
+.claro tooltip label { color: #2a2540; }
+.claro .punto.verde, .claro .chip.verde, .claro .ok-texto, .claro .cambio.anadido { color: #40a02b; }
+.claro .punto.verde { background-color: #40a02b; }
+.claro .punto.ambar { background-color: #fe640b; }
+.claro .punto.rojo { background-color: #d20f39; }
+.claro .chip { color: #7287fd; background-color: rgba(114, 135, 253, 0.12); }
+.claro .chip.ambar, .claro .aviso-texto, .claro .cambio.modificado { color: #fe640b; }
+.claro .chip.rojo, .claro .error-texto, .claro .cambio.quitado { color: #d20f39; }
+.claro .chip.azul, .claro .cambio.metadatos { color: #1e66f5; }
+.claro .chip.gris { color: rgba(42, 37, 64, 0.6); background-color: rgba(60, 50, 100, 0.07); }
+.claro separator { background-color: rgba(60, 50, 100, 0.10); }
+.claro windowcontrols > button { border-color: rgba(60, 50, 100, 0.14); background-color: rgba(255, 255, 255, 0.6); }
+.claro windowcontrols > button image { color: rgba(42, 37, 64, 0.6); }
+.claro scrollbar > range > trough > slider { background-color: rgba(60, 50, 100, 0.25); }
+.claro progressbar > trough, .claro scale > trough, .claro levelbar > trough > block.empty { background-color: rgba(60, 50, 100, 0.10); }
+.claro .carpeta-elegida { background-color: rgba(255, 255, 255, 0.55); border-color: rgba(255, 255, 255, 0.9); }
+.claro .aviso-importante label, .claro .contenido label { color: inherit; }
+
+.claro .tarjeta.peligro { border-color: rgba(210, 15, 57, 0.45); background-color: rgba(210, 15, 57, 0.06); }
+
+/* ─────────────────────────────────────────────────────────────────────
+   Piezas propias de DBcontroler
+   ───────────────────────────────────────────────────────────────────── */
+
+/* Borde de aviso mientras la pestaña activa es de producción. */
+window.dbcontroler.produccion { border: 2px solid rgba(243, 139, 168, 0.95); }
+.claro window.dbcontroler.produccion, window.dbcontroler.claro.produccion { border-color: #d20f39; }
+
+/* Barra de título: chip de la conexión activa y búsqueda. */
+.barra-titulo .conexion-activa { padding: 3px 10px 3px 6px; border-radius: 99px; background-color: rgba(255, 255, 255, 0.06); }
+.barra-titulo .conexion-activa label { font-weight: 600; }
+button.busqueda-global {
+  min-width: 220px;
+  padding: 5px 12px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background-color: rgba(0, 0, 0, 0.16);
+  background-image: none;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+  color: @faint;
+}
+button.busqueda-global:hover { border-color: rgba(180, 190, 254, 0.55); }
+button.busqueda-global image { color: @dim; }
+.atajo {
+  padding: 0 6px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  color: @dim;
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+/* Paneles de cristal (navegador, área de trabajo, panel inferior). */
+.panel {
+  border-radius: 18px;
+  border: 1px solid @glass_edge;
+  background-color: rgba(28, 24, 40, 0.30);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.01) 35%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+.lateral.navegador { min-width: 250px; padding: 8px 6px; }
+.navegador searchentry { margin: 2px 4px 6px 4px; }
+.area-trabajo { margin: 10px 12px 0 8px; }
+paned > separator { min-width: 6px; min-height: 6px; background: none; }
+
+/* Árbol de objetos */
+listview.arbol > row { padding: 2px 6px; margin: 0; border-radius: 8px; }
+listview.arbol > row:hover { background-color: rgba(255, 255, 255, 0.06); }
+listview.arbol > row:selected { background-color: rgba(180, 190, 254, 0.18); }
+.arbol .nodo-icono { color: @lavender; }
+.arbol .nodo-icono.tabla { color: @blue; }
+.arbol .nodo-icono.vista { color: @teal; }
+.arbol .nodo-icono.rutina { color: @mauve; }
+.arbol .nodo-icono.carpeta { color: @peach; }
+.arbol .nodo-icono.columna { color: @faint; }
+.arbol .nodo-icono.clave { color: @yellow; }
+.arbol .nodo-extra { color: @faint; font-size: 11px; }
+.arbol .nodo-contador { color: @faint; font-size: 10px; font-weight: 700; padding: 0 6px; border-radius: 99px; background-color: rgba(255, 255, 255, 0.06); }
+.arbol .nodo-conexion { font-weight: 700; }
+.arbol .nodo-cargando { color: @faint; font-style: italic; }
+.arbol .nodo-error { color: @red; }
+
+/* Pestañas del área de trabajo */
+notebook { background: none; }
+notebook > header { background: none; border: none; box-shadow: none; padding: 4px 6px 0 6px; }
+notebook > header > tabs > tab {
+  min-height: 0;
+  padding: 6px 6px 6px 12px;
+  margin: 0 2px;
+  border-radius: 12px 12px 0 0;
+  border: 1px solid transparent;
+  border-bottom: none;
+  color: @dim;
+  background: none;
+  box-shadow: none;
+  outline: none;
+}
+notebook > header > tabs > tab:hover { color: @text; background-color: rgba(255, 255, 255, 0.05); }
+notebook > header > tabs > tab:checked {
+  color: @text;
+  border-color: rgba(255, 255, 255, 0.12);
+  background-color: rgba(255, 255, 255, 0.08);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0) 70%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+notebook > stack { background: none; }
+notebook > header > tabs > arrow { color: @lavender; }
+.pestana image.tipo { color: @lavender; -gtk-icon-size: 14px; }
+.pestana button { padding: 2px; min-height: 0; min-width: 0; border-radius: 8px; }
+.pestana label.modificada { font-style: italic; }
+.franja-entorno { min-height: 3px; border-radius: 3px; }
+
+/* Barras de herramientas internas */
+.barra-herramientas { padding: 6px 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+.barra-herramientas button { padding: 5px 10px; }
+.barra-herramientas separator { margin: 4px 6px; }
+.selector stack-switcher, stackswitcher > button {
+  padding: 4px 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: none;
+  box-shadow: none;
+  color: @dim;
+  font-weight: 600;
+}
+stackswitcher > button:hover { background-color: rgba(255, 255, 255, 0.07); color: @text; }
+stackswitcher > button:checked {
+  color: @ink;
+  border-color: rgba(255, 255, 255, 0.35);
+  background-image: linear-gradient(135deg, rgba(137, 180, 250, 0.95), rgba(203, 166, 247, 0.90));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 2px 10px rgba(137, 180, 250, 0.35);
+}
+stackswitcher > button:checked label, stackswitcher > button:checked image { color: @ink; }
+
+/* Editor SQL */
+textview.editor, textview.editor > text {
+  font-family: "JetBrains Mono", "MesloLGS NF", monospace;
+  font-size: 13px;
+  background-color: transparent;
+  color: @text;
+}
+textview.editor > text { padding: 8px 4px; }
+textview.editor > border.left, textview.editor gutter { background-color: rgba(0, 0, 0, 0.10); color: @faint; }
+textview.editor > text > selection { background-color: rgba(180, 190, 254, 0.32); }
+.editor-marco { background-color: rgba(0, 0, 0, 0.12); border-radius: 0 0 14px 14px; }
+.barra-diagnosticos { padding: 6px 10px; border-top: 1px solid rgba(255, 255, 255, 0.06); background-color: rgba(0, 0, 0, 0.08); }
+.diagnostico { padding: 3px 8px; border-radius: 10px; }
+.diagnostico.error image, .diagnostico.error .icono-diag { color: @red; }
+.diagnostico.peligro image { color: @red; }
+.diagnostico.aviso image { color: @yellow; }
+.diagnostico.consejo image { color: @blue; }
+.diagnostico.peligro { background-color: rgba(243, 139, 168, 0.10); }
+
+/* Ventana emergente del autocompletado */
+popover.completado > contents { padding: 6px; min-width: 520px; }
+popover.completado .lista-sugerencias > row { padding: 4px 8px; border-radius: 8px; }
+popover.completado .lista-sugerencias > row:selected {
+  background-image: linear-gradient(135deg, rgba(137, 180, 250, 0.30), rgba(203, 166, 247, 0.22));
+  box-shadow: inset 0 0 0 1px rgba(180, 190, 254, 0.45);
+}
+popover.completado .sugerencia-texto { font-family: "JetBrains Mono", "MesloLGS NF", monospace; }
+popover.completado .sugerencia-detalle { color: @faint; font-size: 11px; }
+popover.completado .doc { padding: 6px 10px; border-left: 1px solid rgba(255, 255, 255, 0.10); }
+popover.completado .contexto { color: @faint; font-size: 10px; font-weight: 700; letter-spacing: 1px; margin: 2px 6px 4px 6px; }
+.tipo-sug { min-width: 22px; padding: 0 4px; border-radius: 6px; font-size: 10px; font-weight: 800; }
+.tipo-sug.tabla { color: @blue; background-color: rgba(137, 180, 250, 0.16); }
+.tipo-sug.vista { color: @teal; background-color: rgba(148, 226, 213, 0.16); }
+.tipo-sug.columna { color: @peach; background-color: rgba(250, 179, 135, 0.16); }
+.tipo-sug.union { color: @green; background-color: rgba(166, 227, 161, 0.16); }
+.tipo-sug.clave { color: @mauve; background-color: rgba(203, 166, 247, 0.16); }
+.tipo-sug.funcion { color: @yellow; background-color: rgba(249, 226, 175, 0.14); }
+.tipo-sug.plantilla { color: @lavender; background-color: rgba(180, 190, 254, 0.16); }
+.tipo-sug.otro { color: @dim; background-color: rgba(255, 255, 255, 0.08); }
+
+/* Panel de ayuda (explicación y errores traducidos) */
+.ayuda { padding: 12px; }
+.ayuda .paso-explicacion { padding: 6px 10px; border-radius: 10px; }
+.ayuda .paso-explicacion:hover { background-color: rgba(180, 190, 254, 0.12); }
+.ayuda .numero-paso { min-width: 22px; min-height: 22px; border-radius: 99px; font-size: 11px; font-weight: 800; color: @ink; background-image: linear-gradient(135deg, #89b4fa, #cba6f7); }
+
+/* Cuadrícula de resultados */
+columnview.cuadricula { font-family: "JetBrains Mono", "MesloLGS NF", monospace; font-size: 12px; }
+columnview.cuadricula > header > button { font-family: inherit; text-transform: none; letter-spacing: 0; font-size: 11px; }
+columnview.cuadricula > listview > row > cell { padding: 3px 8px; border-right: 1px solid rgba(255, 255, 255, 0.04); }
+columnview.cuadricula > listview > row:nth-child(even) { background-color: rgba(255, 255, 255, 0.025); }
+.celda.numero { color: @peach; }
+.celda.nulo { color: @faint; font-style: italic; }
+.celda.booleano { color: @mauve; }
+.celda.json { color: @teal; }
+.celda.fecha { color: @sky; }
+.celda.binario { color: @dim; }
+.celda.modificada { color: @ink; background-color: rgba(249, 226, 175, 0.85); border-radius: 4px; }
+.celda.nueva { color: @ink; background-color: rgba(166, 227, 161, 0.80); border-radius: 4px; }
+.celda.borrada { color: @red; text-decoration: line-through; }
+.numero-fila { color: @faint; font-size: 10px; }
+.cabecera-columna .tipo-columna { color: @faint; font-size: 9px; }
+
+/* Barra de estado */
+.barra-estado { padding: 4px 16px 6px 16px; font-size: 11px; color: @dim; }
+.barra-estado .chip { font-size: 10px; }
+.barra-estado button { padding: 2px 10px; font-size: 11px; }
+.barra-estado .transaccion { color: @peach; font-weight: 700; }
+
+/* Chips de entorno */
+.chip.desarrollo { color: @green; background-color: rgba(166, 227, 161, 0.13); }
+.chip.pruebas { color: @yellow; background-color: rgba(249, 226, 175, 0.14); }
+.chip.produccion { color: @red; background-color: rgba(243, 139, 168, 0.16); }
+
+/* Tarjetas de conexión del inicio */
+.tarjeta.conexion { padding: 0; min-width: 260px; }
+.tarjeta.conexion .contenido-tarjeta { padding: 14px 16px; }
+.tarjeta.conexion .destino { color: @faint; font-size: 11px; font-family: "JetBrains Mono", "MesloLGS NF", monospace; }
+.tarjeta.nueva { border-style: dashed; border-color: rgba(180, 190, 254, 0.45); }
+.tarjeta.nueva image { color: @lavender; }
+.saludo { font-size: 28px; font-weight: 800; }
+.motor-grande { padding: 14px; min-width: 120px; }
+.motor-grande .titulo-tarjeta { font-size: 13px; }
+.latencia { font-feature-settings: "tnum"; }
+
+/* Lienzos (diagrama, constructor, plan, gráficos) */
+.lienzo { background-color: rgba(0, 0, 0, 0.10); border-radius: 14px; }
+.tarjeta-tabla {
+  padding: 0;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background-color: rgba(30, 26, 44, 0.88);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 8px 22px rgba(0, 0, 0, 0.40);
+}
+.tarjeta-tabla .titulo-tabla {
+  padding: 6px 10px;
+  border-radius: 12px 12px 0 0;
+  font-weight: 800;
+  color: @ink;
+  background-image: linear-gradient(135deg, #89b4fa, #b4befe 55%, #cba6f7);
+}
+.tarjeta-tabla .titulo-tabla label { color: @ink; }
+.tarjeta-tabla .titulo-tabla button image { color: @ink; }
+.tarjeta-tabla checkbutton { padding: 1px 8px; font-size: 12px; }
+.tarjeta-tabla .tipo-columna { color: @faint; font-size: 10px; }
+.tarjeta-tabla .marca-indice { font-size: 9px; font-weight: 800; padding: 0 4px; border-radius: 5px; min-width: 16px; }
+.tarjeta-tabla .marca-indice.pk { color: #1e1e2e; background-color: #f9e2af; }
+.tarjeta-tabla .marca-indice.uq { color: #1e1e2e; background-color: #94e2d5; }
+.tarjeta-tabla .marca-indice.ix { color: #1e1e2e; background-color: #a6e3a1; }
+.tarjeta-tabla .marca-indice.ix-parcial { color: #a6e3a1; border: 1px dashed rgba(166, 227, 161, 0.7); }
+.tarjeta-subconsulta { border: 1px dashed rgba(203, 166, 247, 0.75); background-color: rgba(36, 28, 56, 0.92); }
+.tarjeta-subconsulta .titulo-tabla { background-image: linear-gradient(135deg, #cba6f7, #f5c2e7 60%, #fab387); }
+.tarjeta-subconsulta .resumen-subconsulta { color: @dim; padding: 4px 10px 2px 10px; font-style: italic; }
+.tarjeta-tabla.elegida { border: 2px solid #f9e2af; box-shadow: 0 0 0 3px rgba(249, 226, 175, 0.30), 0 8px 22px rgba(0, 0, 0, 0.40); }
+.migas-constructor button { padding: 2px 8px; font-size: 12px; min-height: 0; }
+.migas-constructor .miga-actual { font-weight: 700; font-size: 12px; padding: 2px 8px; }
+.tarjeta-subconsulta .acciones-subconsulta { padding: 0 6px 4px 6px; }
+.tarjeta-subconsulta .acciones-subconsulta button { padding: 1px 6px; min-height: 0; font-size: 11px; }
+.sql-vivo, .sql-vivo > text { font-family: "JetBrains Mono", "MesloLGS NF", monospace; font-size: 12px; background-color: rgba(0, 0, 0, 0.14); }
+.rejilla-constructor { padding: 6px; }
+.rejilla-constructor entry, .rejilla-constructor dropdown > button { min-height: 28px; }
+
+/* Asistente guiado */
+.frase-asistente { min-height: 44px; font-size: 15px; }
+.entendido { padding: 10px 14px; border-radius: 14px; background-color: rgba(166, 227, 161, 0.09); border: 1px solid rgba(166, 227, 161, 0.30); }
+.ignorado { color: @faint; text-decoration: line-through; }
+.frase-guiada { font-size: 15px; }
+.frase-guiada dropdown > button, .frase-guiada menubutton > button { font-weight: 700; color: @lavender; }
+
+/* Plan de ejecución */
+.nodo-plan-detalle { padding: 12px; }
+
+/* Gráficos */
+.leyenda-color { min-width: 12px; min-height: 12px; border-radius: 4px; }
+
+/* Panel del servidor */
+.cifra.servidor { font-size: 22px; }
+
+/* Ajustes */
+.ajustes .tarjeta { padding: 18px 20px; }
+.atajo-entrada { font-family: "JetBrains Mono", "MesloLGS NF", monospace; min-width: 180px; }
+
+/* Búsqueda global */
+window.busqueda listview > row { padding: 6px 10px; border-radius: 10px; }
+
+/* Tema claro para las piezas propias */
+.claro .panel { border-color: rgba(255, 255, 255, 0.85); background-color: rgba(255, 255, 255, 0.35); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 6px 18px rgba(60, 50, 100, 0.10); }
+.claro notebook > header > tabs > tab { color: rgba(42, 37, 64, 0.65); }
+.claro notebook > header > tabs > tab:checked { color: #2a2540; background-color: rgba(255, 255, 255, 0.60); border-color: rgba(60, 50, 100, 0.10); }
+.claro textview.editor, .claro textview.editor > text { color: #2a2540; }
+.claro textview.editor > border.left, .claro textview.editor gutter { background-color: rgba(60, 50, 100, 0.05); color: #6b6585; }
+.claro .editor-marco, .claro .sql-vivo, .claro .sql-vivo > text, .claro .lienzo { background-color: rgba(255, 255, 255, 0.40); }
+.claro .barra-diagnosticos { background-color: rgba(255, 255, 255, 0.35); }
+.claro .celda.numero { color: #fe640b; }
+.claro .celda.booleano { color: #8839ef; }
+.claro .celda.json { color: #179299; }
+.claro .celda.fecha { color: #04a5e5; }
+.claro .celda.nulo, .claro .numero-fila, .claro .arbol .nodo-extra { color: #6b6585; }
+.claro .arbol .nodo-icono, .claro .arbol .nodo-icono.tabla { color: #1e66f5; }
+.claro .arbol .nodo-icono.vista { color: #179299; }
+.claro .arbol .nodo-icono.carpeta { color: #fe640b; }
+.claro .tarjeta-tabla { background-color: rgba(255, 255, 255, 0.92); border-color: rgba(60, 50, 100, 0.16); box-shadow: 0 8px 22px rgba(60, 50, 100, 0.18); }
+.claro .tarjeta-tabla checkbutton label { color: #2a2540; }
+.claro .tarjeta-subconsulta { background-color: rgba(250, 246, 255, 0.95); border-color: rgba(136, 57, 239, 0.55); }
+.claro .tarjeta-subconsulta .resumen-subconsulta { color: #5a5470; }
+.claro .tarjeta-tabla .marca-indice.ix-parcial { color: #40a02b; border-color: rgba(64, 160, 43, 0.6); }
+.claro .tarjeta-tabla.elegida { border-color: #df8e1d; box-shadow: 0 0 0 3px rgba(223, 142, 29, 0.25), 0 8px 22px rgba(60, 50, 100, 0.18); }
+.claro button.busqueda-global { background-color: rgba(255, 255, 255, 0.55); border-color: rgba(60, 50, 100, 0.14); color: #6b6585; }
+.claro .barra-estado { color: rgba(42, 37, 64, 0.70); }
+.claro .chip.desarrollo { color: #40a02b; }
+.claro .chip.pruebas { color: #df8e1d; }
+.claro .chip.produccion { color: #d20f39; }
+.claro stackswitcher > button { color: rgba(42, 37, 64, 0.65); }
+.claro stackswitcher > button:checked, .claro stackswitcher > button:checked label { color: #ffffff; }
+.claro stackswitcher > button:checked { background-image: linear-gradient(135deg, #1e66f5, #8839ef); }
+
+/* Tema claro: contraste de las piezas que GTK pinta con el color del tema. */
+.claro listview.arbol > row:selected { background-color: rgba(114, 135, 253, 0.18); }
+.claro listview.arbol > row:selected label, .claro listview > row:selected label { color: #2a2540; }
+.claro entry image, .claro passwordentry image, .claro searchentry image { color: #6b6585; }
+.claro spinbutton > button image { color: #7287fd; }
+.claro spinbutton > button:disabled image { color: rgba(42, 37, 64, 0.35); }
+.claro .atajo { color: #5a5470; border-color: rgba(60, 50, 100, 0.20); background-color: rgba(255, 255, 255, 0.55); }
+
+/* Tema claro: textos que en el oscuro usan @faint o @text (colores claros
+   pensados para el fondo oscuro) y que sobre el cristal claro no se leían. */
+.claro .paso, .claro .paso label { color: #5a5470; }
+.claro .paso .numero-paso { color: #5a5470; border-color: rgba(60, 50, 100, 0.25); background-color: rgba(255, 255, 255, 0.55); }
+.claro .paso.actual, .claro .paso.actual label { color: #2a2540; }
+.claro .paso.actual .numero-paso { color: #1e1b2e; border-color: rgba(114, 135, 253, 0.6); }
+.claro .linea-paso { background-color: rgba(60, 50, 100, 0.15); }
+.claro popover.completado .contexto,
+.claro popover.completado .sugerencia-detalle,
+.claro .tarjeta-tabla .tipo-columna,
+.claro .cabecera-columna .tipo-columna,
+.claro .tarjeta.conexion .destino,
+.claro .arbol .nodo-cargando,
+.claro .ignorado { color: #5a5470; }

@@ -1,0 +1,19 @@
+[package]
+name = "dbcontroler-sql"
+description = "Asistente de consultas de DBcontroler: dialectos, autocompletado, formato, validación, explicación, constructor visual y DDL. Sin interfaz gráfica ni red."
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sqlparser.workspace = true
+sqlformat.workspace = true
+toml.workspace = true
+
+[dev-dependencies]

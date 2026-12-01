@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=DBcontroler
+GenericName=Gestor de bases de datos
+Comment=Gestiona y consulta bases de datos MySQL, MariaDB, PostgreSQL, SQLite y SQL Server
+Exec=dbcontroler
+Icon=es.rafaelsalas.dbcontroler
+Terminal=false
+Categories=Development;Database;GTK;
+Keywords=sql;base de datos;mysql;mariadb;postgresql;sqlite;sql server;consultas;
+StartupNotify=true
+StartupWMClass=es.rafaelsalas.dbcontroler

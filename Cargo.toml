@@ -1,0 +1,96 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/dbcontroler-sql",
+    "crates/dbcontroler-motor",
+    "crates/dbcontroler-gui",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+authors = ["Rafael Salas"]
+license = "MIT"
+repository = "https://github.com/Rain1971/DBcontroler"
+homepage = "https://github.com/Rain1971/DBcontroler"
+rust-version = "1.93"
+
+# Las versiones exactas quedan fijadas en Cargo.lock (ver docs/DISENO.md,
+# «Dependencias»): solo versiones publicadas hace más de dos semanas,
+# compatibles con rustc 1.93 y con licencias permisivas.
+[workspace.dependencies]
+dbcontroler-sql = { path = "crates/dbcontroler-sql", version = "0.1.0" }
+dbcontroler-motor = { path = "crates/dbcontroler-motor", version = "0.1.0" }
+
+# Comunes
+thiserror = "2.0.17"
+anyhow = "1.0.100"
+serde = { version = "1.0.228", features = ["derive"] }
+# Los JSON de las celdas se conservan: números de cualquier precisión y
+# claves en su orden.
+serde_json = { version = "1.0.149", features = ["arbitrary_precision", "preserve_order"] }
+toml = "1.1"
+chrono = { version = "0.4.42", default-features = false, features = ["clock", "serde", "std"] }
+uuid = { version = "1.18", features = ["v4", "serde"] }
+rust_decimal = { version = "1.40", features = ["serde"] }
+tempfile = "3.23"
+
+# Asistente SQL
+sqlparser = "0.63.0"
+sqlformat = "0.5.0"
+
+# Motor
+tokio = { version = "1.53", features = ["rt-multi-thread", "macros", "net", "sync", "time", "io-util", "fs"] }
+tokio-util = { version = "0.7.18", features = ["compat"] }
+futures = "0.3.32"
+async-trait = "0.1.89"
+async-channel = "2.5"
+sqlx = { version = "0.8.6", default-features = false, features = [
+    "runtime-tokio",
+    "tls-rustls-ring-native-roots",
+    "mysql",
+    "postgres",
+    "sqlite",
+    "chrono",
+    "rust_decimal",
+    "uuid",
+    "json",
+] }
+tiberius = { version = "0.13.0", default-features = false, features = [
+    "tds73",
+    "rustls",
+    "chrono",
+    "rust_decimal",
+    "sql-browser-tokio",
+] }
+russh = { version = "0.65.1", default-features = false, features = ["ring", "rsa", "flate2"] }
+# Solo para `sqlite3_interrupt` (cancelar en SQLite); la misma versión que
+# usa sqlx, con la biblioteca incluida.
+libsqlite3-sys = { version = "0.30.1", default-features = false }
+secret-service = { version = "5.1", features = ["rt-tokio-crypto-rust"] }
+quick-xml = "0.41.0"
+base64 = "0.22.1"
+zeroize = "1.8"
+aes = "0.9"
+cbc = { version = "0.2", features = ["alloc"] }
+rustls = { version = "0.23.35", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+calamine = "0.38.0"
+rust_xlsxwriter = { version = "0.102.0", features = ["constant_memory"] }
+
+# Interfaz
+gtk4 = { version = "0.11", features = ["v4_16"] }
+sourceview5 = { version = "0.11.2", features = ["v5_16"] }
+# Diagramas y gráficos: superficies PNG y SVG de cairo y texto con Pango.
+cairo-rs = { version = "0.22.11", features = ["png", "svg"] }
+pangocairo = "0.22.9"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
+# El SQLite incluido y los primitivos criptográficos se compilan optimizados
+# también en desarrollo para que las pruebas sean ágiles.
+[profile.dev.package.libsqlite3-sys]
+opt-level = 3
+[profile.dev.package.ring]
+opt-level = 3

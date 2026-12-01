@@ -1,0 +1,127 @@
+.TH DBCONTROLER 1 "2026" "DBcontroler 0.1.0" "Órdenes de usuario"
+.SH NOMBRE
+dbcontroler \- gestor visual de bases de datos con ayuda para escribir consultas
+.SH SINOPSIS
+.B dbcontroler
+[\fB\-\-aislado\fR]
+[\fB\-\-captura\fR \fIarchivo.png\fR \fIpantalla\fR]
+[\fB\-\-version\fR]
+[\fB\-\-help\fR]
+.SH DESCRIPCIÓN
+.B dbcontroler
+es una aplicación de escritorio para trabajar con bases de datos MySQL,
+MariaDB, PostgreSQL, SQLite y SQL Server. Reúne en una ventana:
+.IP \(bu 2
+conexiones como tarjetas, con el color del entorno (desarrollo, pruebas,
+producción), un asistente de conexión nueva con «Probar conexión» e
+importación de las conexiones de DBeaver;
+.IP \(bu 2
+un navegador lateral con los objetos de cada base, búsqueda y menús
+contextuales (ver datos, estructura, DDL, exportar, importar, volcar,
+restaurar, vaciar, borrar);
+.IP \(bu 2
+un editor SQL con pestañas, resaltado, autocompletado según el esquema real,
+avisos en español, formateo, explicación de la consulta y traducción de los
+errores del servidor;
+.IP \(bu 2
+resultados en una cuadrícula que aguanta millones de filas, con orden, filtro,
+copia como CSV, JSON o INSERT, exportación y edición con vista previa del SQL;
+.IP \(bu 2
+diagrama de relaciones, constructor visual de consultas, asistente guiado
+«¿Qué quieres consultar?», plan de ejecución visual, gráficos rápidos y un
+panel del servidor.
+.SH OPCIONES
+.TP
+.B \-\-aislado
+Usa un llavero en memoria y no guarda la sesión del editor. Útil para
+probar la aplicación sin tocar los datos del usuario.
+.TP
+.BI \-\-captura " archivo.png pantalla"
+Abre la pantalla indicada, la dibuja en un PNG y termina (implica
+\fB\-\-aislado\fR). Pantallas: inicio, conexion, editor, autocompletado,
+resultados, ayuda, tabla, estructura, disenador, diagrama, constructor,
+asistente, plan, graficos, servidor, ajustes, busqueda e historial; con el
+sufijo \fB\-claro\fR se usa el tema claro.
+.TP
+.B \-\-version
+Muestra la versión.
+.TP
+.B \-\-help
+Muestra la ayuda.
+.SH ATAJOS PRINCIPALES
+.TP
+.B Ctrl+Intro
+Ejecuta la sentencia del cursor o la selección.
+.TP
+.B Ctrl+Mayús+Intro
+Ejecuta el script entero.
+.TP
+.B Ctrl+. \fRo\fB Esc
+Cancela la ejecución.
+.TP
+.B Ctrl+Espacio
+Autocompleta.
+.TP
+.B Ctrl+E
+Explica la consulta en español.
+.TP
+.B Ctrl+Mayús+E
+Plan de ejecución.
+.TP
+.B Ctrl+Mayús+F
+Formatea el SQL.
+.TP
+.B Ctrl+K
+Búsqueda global de objetos, scripts e historial.
+.TP
+.B Ctrl+Mayús+A
+Asistente «¿Qué quieres consultar?».
+.TP
+.B Ctrl+Mayús+B
+Constructor visual de consultas.
+.PP
+La lista completa está en Ajustes y con \fBCtrl+?\fR; todos los atajos se
+pueden cambiar.
+.SH ARCHIVOS
+.TP
+.I $XDG_CONFIG_HOME/dbcontroler/conexiones.toml
+Perfiles de conexión. Las contraseñas no se guardan aquí, sino en el llavero
+del sistema (Secret Service).
+.TP
+.I $XDG_CONFIG_HOME/dbcontroler/interfaz.toml
+Preferencias de la interfaz: tema, opacidad, fuente, atajos.
+.TP
+.I $XDG_CONFIG_HOME/dbcontroler/estilo.css
+Hoja de estilo opcional que se aplica por encima de la incluida.
+.TP
+.I $XDG_CONFIG_HOME/dbcontroler/plantillas.toml
+Plantillas propias del editor.
+.TP
+.I $XDG_CONFIG_HOME/dbcontroler/hosts_conocidos
+Huellas de los servidores SSH aceptados para los túneles.
+.TP
+.I $XDG_DATA_HOME/dbcontroler/
+Historial de consultas, scripts guardados y pestañas abiertas del editor.
+.TP
+.I $XDG_CACHE_HOME/dbcontroler/
+Caché de los catálogos. Se puede borrar en cualquier momento.
+.SH ENTORNO
+.TP
+.B DBCONTROLER_CAPTURA_ESPERA_MS
+Milisegundos que espera \fB\-\-captura\fR antes de dibujar (4500 por defecto).
+.TP
+.B DBCONTROLER_CAPTURA_TAMANO
+Tamaño de la ventana en las capturas, por ejemplo \fB1440x880\fR.
+.TP
+.B DBCONTROLER_CAPTURA_CONEXION
+Nombre de la conexión que abre \fB\-\-captura\fR.
+.SH SEGURIDAD
+En las conexiones marcadas como de producción, las sentencias que destruyen
+datos piden escribir el nombre del objeto antes de ejecutarse, y el borde de
+la ventana se pone rojo mientras la pestaña activa es de producción.
+.SH VÉASE TAMBIÉN
+.BR mysql (1),
+.BR psql (1),
+.BR sqlite3 (1)
+.SH AUTOR
+Rafael Salas.
