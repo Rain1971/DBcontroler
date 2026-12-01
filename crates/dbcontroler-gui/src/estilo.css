@@ -803,9 +803,12 @@ button.busqueda-global image { color: @dim; }
   background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.01) 35%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 6px 18px rgba(0, 0, 0, 0.25);
 }
-.lateral.navegador { min-width: 250px; padding: 8px 6px; }
+.lateral.navegador { min-width: 180px; padding: 8px 6px; }
+/* Borde arrastrable entre el navegador y el área de trabajo. */
+paned.cuerpo > separator { min-width: 8px; margin: 10px 0 12px 0; border-radius: 4px; background: none; }
+paned.cuerpo > separator:hover { background-color: rgba(180, 190, 254, 0.35); }
 .navegador searchentry { margin: 2px 4px 6px 4px; }
-.area-trabajo { margin: 10px 12px 0 8px; }
+.area-trabajo { margin: 10px 12px 0 0; }
 paned > separator { min-width: 6px; min-height: 6px; background: none; }
 
 /* Árbol de objetos */

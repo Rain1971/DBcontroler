@@ -329,6 +329,8 @@ impl App {
         let lateral = gtk::Revealer::new();
         lateral.set_transition_type(gtk::RevealerTransitionType::SlideRight);
         lateral.set_reveal_child(prefs.navegador_visible);
+        // Oculto del todo (no solo plegado) para que el separador no ocupe.
+        lateral.set_visible(prefs.navegador_visible);
 
         let app = Rc::new(App {
             servicio,
@@ -447,12 +449,41 @@ impl App {
         self.pila.set_hexpand(true);
         self.pila.set_vexpand(true);
 
-        let cuerpo = widgets::hbox(0);
-        // El navegador no se ensancha: el espacio sobrante es del área de trabajo.
+        // Navegador y área de trabajo con un borde arrastrable entre los dos;
+        // al cambiar el tamaño de la ventana, el espacio es del área de
+        // trabajo. La anchura se recuerda.
+        let cuerpo = gtk::Paned::new(gtk::Orientation::Horizontal);
+        cuerpo.add_css_class("cuerpo");
         self.lateral.set_hexpand(false);
-        cuerpo.append(&self.lateral);
-        cuerpo.append(&self.pila);
+        cuerpo.set_start_child(Some(&self.lateral));
+        cuerpo.set_end_child(Some(&self.pila));
+        cuerpo.set_resize_start_child(false);
+        cuerpo.set_shrink_start_child(false);
+        cuerpo.set_shrink_end_child(false);
         cuerpo.set_vexpand(true);
+        cuerpo.set_position(self.prefs.borrow().ancho_navegador);
+        {
+            let app = Rc::downgrade(self);
+            let espera: Rc<RefCell<Option<glib::SourceId>>> = Rc::new(RefCell::new(None));
+            cuerpo.connect_position_notify(move |c| {
+                let Some(app) = app.upgrade() else { return };
+                if !app.lateral.is_visible() {
+                    return;
+                }
+                // Se guarda al parar de arrastrar, no en cada píxel.
+                if let Some(id) = espera.borrow_mut().take() {
+                    id.remove();
+                }
+                let (yo, e2, ancho) = (Rc::downgrade(&app), espera.clone(), c.position());
+                let id = glib::timeout_add_local_once(std::time::Duration::from_millis(400), move || {
+                    e2.borrow_mut().take();
+                    if let Some(app) = yo.upgrade() {
+                        app.guardar_ancho_navegador(ancho);
+                    }
+                });
+                *espera.borrow_mut() = Some(id);
+            });
+        }
 
         let todo = widgets::vbox(0);
         todo.append(&cuerpo);
@@ -596,6 +627,7 @@ impl App {
             "buscar" => crate::pantallas::busqueda::abrir(self),
             "navegador" => {
                 let v = !self.lateral.reveals_child();
+                self.lateral.set_visible(v);
                 self.lateral.set_reveal_child(v);
                 self.cambiar_prefs(|p| p.navegador_visible = v);
             }
@@ -629,6 +661,21 @@ impl App {
     }
 
     // ──────────────────────────── Tema y preferencias ────────────────────────────
+
+    /// Guarda la anchura del navegador (sin volver a aplicar el estilo).
+    fn guardar_ancho_navegador(&self, ancho: i32) {
+        let mut p = self.prefs.borrow_mut();
+        let ancho = ancho.clamp(crate::preferencias::ANCHO_NAVEGADOR_MIN, crate::preferencias::ANCHO_NAVEGADOR_MAX);
+        if p.ancho_navegador == ancho {
+            return;
+        }
+        p.ancho_navegador = ancho;
+        if !self.arranque.aislado
+            && let Err(e) = p.guardar(&Preferencias::ruta(&self.servicio.rutas().config))
+        {
+            self.avisos.mostrar(&format!("{e:#}"), TipoAviso::Error);
+        }
+    }
 
     /// Cambia las preferencias, las guarda y las aplica.
     pub fn cambiar_prefs(&self, f: impl FnOnce(&mut Preferencias)) {

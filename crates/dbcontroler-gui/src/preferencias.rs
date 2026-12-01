@@ -87,6 +87,9 @@ pub struct Preferencias {
     /// Explicar automáticamente los errores en el panel de ayuda.
     pub ayuda_errores: bool,
     pub navegador_visible: bool,
+    /// Anchura del navegador lateral (píxeles; se cambia arrastrando el
+    /// borde entre el navegador y el área de trabajo).
+    pub ancho_navegador: i32,
     pub panel_inferior_visible: bool,
     /// Atajos cambiados por el usuario (acción → acelerador de GTK).
     pub atajos: BTreeMap<String, String>,
@@ -111,12 +114,18 @@ impl Default for Preferencias {
             validaciones_desactivadas: Vec::new(),
             ayuda_errores: true,
             navegador_visible: true,
+            ancho_navegador: ANCHO_NAVEGADOR,
             panel_inferior_visible: true,
             atajos: BTreeMap::new(),
             recientes: Vec::new(),
         }
     }
 }
+
+/// Anchura del navegador lateral de serie, mínima y máxima.
+pub const ANCHO_NAVEGADOR: i32 = 280;
+pub const ANCHO_NAVEGADOR_MIN: i32 = 200;
+pub const ANCHO_NAVEGADOR_MAX: i32 = 900;
 
 /// ¿El escritorio desenfoca lo que hay detrás de las ventanas translúcidas?
 pub fn escritorio_con_desenfoque() -> bool {
@@ -158,6 +167,7 @@ impl Preferencias {
         self.tamano_lote = self.tamano_lote.clamp(50, 10_000);
         self.memoria_max_mib = self.memoria_max_mib.clamp(64, 65_536);
         self.sangria = self.sangria.min(8);
+        self.ancho_navegador = self.ancho_navegador.clamp(ANCHO_NAVEGADOR_MIN, ANCHO_NAVEGADOR_MAX);
         self.recientes.truncate(12);
         self
     }

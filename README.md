@@ -54,6 +54,8 @@ nunca sin cifrar. Con las opciones que exigen cifrado tampoco.
 
 * Panel lateral con el **árbol de objetos**: conexiones, bases, esquemas,
   tablas, vistas, rutinas y columnas, con las filas aproximadas y el tamaño.
+  Su anchura se cambia arrastrando el borde que lo separa del área de
+  trabajo y se recuerda.
 * Tiene un filtro incremental y **menús contextuales**: ver los datos, la
   estructura o el DDL, diseñar la tabla, abrir un SELECT o el constructor,
   contar filas, exportar, importar, volcar a SQL, vaciar, borrar y copiar el
