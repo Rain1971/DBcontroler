@@ -722,6 +722,9 @@ impl Navegador {
                 acc.push(("Constructor visual".into(), "applications-engineering-symbolic", con(Rc::new(|a, c| pantallas::constructor::abrir(a, &c, None)))));
                 acc.push(("Diagrama de relaciones".into(), "network-workgroup-symbolic", con(Rc::new(|a, c| pantallas::diagrama::abrir(a, &c, None, None)))));
                 acc.push(("Panel del servidor".into(), "utilities-system-monitor-symbolic", con(Rc::new(|a, c| pantallas::servidor::abrir(a, &c)))));
+                if app.perfil(perfil).is_some_and(|p| dbcontroler_motor::sql::usuarios::admite(p.motor.dialecto())) {
+                    acc.push(("Usuarios y permisos".into(), "system-users-symbolic", con(Rc::new(|a, c| pantallas::usuarios::abrir(a, &c)))));
+                }
                 acc.push(("-".into(), "", Rc::new(|| {})));
                 acc.push(("Volcar a un archivo SQL…".into(), "document-save-as-symbolic", con(Rc::new(|a, c| pantallas::trabajos::volcar(a, &c, None)))));
                 acc.push(("Restaurar desde un archivo SQL…".into(), "document-revert-symbolic", con(Rc::new(|a, c| pantallas::trabajos::restaurar(a, &c)))));

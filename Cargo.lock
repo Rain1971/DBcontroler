@@ -753,6 +753,8 @@ dependencies = [
 name = "dbcontroler-sql"
 version = "0.1.0"
 dependencies = [
+ "base64",
+ "ring",
  "serde",
  "serde_json",
  "sqlformat",

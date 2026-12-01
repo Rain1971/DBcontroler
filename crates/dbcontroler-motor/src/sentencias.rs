@@ -235,16 +235,83 @@ pub fn set_inofensivo(sql: &str) -> bool {
     PERMITIDAS.contains(&nombre.as_str()) || nombre.starts_with("ENABLE_")
 }
 
-/// Texto para el historial sin las contraseñas escritas en el SQL
-/// (`PASSWORD '…'`, `IDENTIFIED BY '…'`, `PASSWORD('…')`,
-/// `WITH PASSWORD = '…'`): el literal se cambia por `'***'`.
+/// Texto para el historial sin las contraseñas escritas en el SQL: el
+/// literal se cambia por `'***'` en `PASSWORD '…'`, `PASSWORD('…')`,
+/// `WITH PASSWORD = '…'` (también `N'…'`), `IDENTIFIED [WITH …] BY '…'`,
+/// `IDENTIFIED WITH … AS '…'`, `… REPLACE '…'` tras `IDENTIFIED` y
+/// `SET PASSWORD [FOR cuenta] = '…'`, `OLD_PASSWORD`, `MASTER_PASSWORD`,
+/// `SOURCE_PASSWORD`, `SECRET` e `IDENTIFIED VIA … USING '…'`, también con
+/// los literales `E'…'`, `U&'…'` y `$$…$$`. Los identificadores entre
+/// acentos graves o corchetes (`` `o'neil` ``, `[o'neil]`) no abren
+/// literales y los comentarios no cuentan.
 pub fn ocultar_claves(sql: &str) -> String {
     let c: Vec<char> = sql.chars().collect();
     let mut r = String::with_capacity(sql.len());
+    // Últimas piezas de la sentencia: palabras en mayúsculas, «=», «LIT»
+    // (un literal que no era contraseña) e «ID» (identificador citado).
     let mut ultimas: Vec<String> = Vec::new();
+    let anotar = |ultimas: &mut Vec<String>, t: String| {
+        ultimas.push(t);
+        if ultimas.len() > 12 {
+            ultimas.remove(0);
+        }
+    };
     let mut i = 0;
     while i < c.len() {
         let ch = c[i];
+        // Comentarios: se copian sin tocar el contexto.
+        if ch == '-' && c.get(i + 1) == Some(&'-') {
+            let fin = c[i..].iter().position(|&x| x == '\n').map_or(c.len(), |k| i + k);
+            r.extend(&c[i..fin]);
+            i = fin;
+            continue;
+        }
+        if ch == '/' && c.get(i + 1) == Some(&'*') {
+            let mut fin = c.len();
+            let mut k = i + 2;
+            while k + 1 < c.len() {
+                if c[k] == '*' && c[k + 1] == '/' {
+                    fin = k + 2;
+                    break;
+                }
+                k += 1;
+            }
+            r.extend(&c[i..fin]);
+            i = fin;
+            continue;
+        }
+        // Texto entre dólares de PostgreSQL: `$$…$$` o `$marca$…$marca$`.
+        if ch == '$' {
+            let mut k = i + 1;
+            while k < c.len() && (c[k].is_alphanumeric() || c[k] == '_') {
+                k += 1;
+            }
+            if k < c.len() && c[k] == '$' && !c[i + 1..k].first().is_some_and(|x| x.is_ascii_digit()) {
+                let marca: Vec<char> = c[i..=k].to_vec();
+                let inicio = k + 1;
+                let mut fin = None;
+                let mut m = inicio;
+                while m + marca.len() <= c.len() {
+                    if c[m..m + marca.len()] == marca[..] {
+                        fin = Some(m);
+                        break;
+                    }
+                    m += 1;
+                }
+                let fin = fin.unwrap_or(c.len());
+                let cierre = (fin + marca.len()).min(c.len());
+                if es_clave(&ultimas, ultimas.len()) {
+                    r.extend(&marca);
+                    r.push_str("***");
+                    r.extend(&marca);
+                } else {
+                    r.extend(&c[i..cierre]);
+                }
+                anotar(&mut ultimas, "LIT".into());
+                i = cierre;
+                continue;
+            }
+        }
         if ch.is_alphabetic() || ch == '_' {
             let inicio = i;
             while i < c.len() && (c[i].is_alphanumeric() || c[i] == '_') {
@@ -252,10 +319,26 @@ pub fn ocultar_claves(sql: &str) -> String {
             }
             let w: String = c[inicio..i].iter().collect();
             r.push_str(&w);
-            ultimas.push(w.to_uppercase());
-            if ultimas.len() > 3 {
-                ultimas.remove(0);
+            anotar(&mut ultimas, w.to_uppercase());
+            continue;
+        }
+        // Identificadores citados: se copian enteros.
+        if ch == '`' || ch == '[' {
+            let cierre = if ch == '`' { '`' } else { ']' };
+            let mut j = i + 1;
+            while j < c.len() {
+                if c[j] == cierre {
+                    if c.get(j + 1) == Some(&cierre) {
+                        j += 2;
+                        continue;
+                    }
+                    break;
+                }
+                j += 1;
             }
+            r.extend(&c[i..(j + 1).min(c.len())]);
+            anotar(&mut ultimas, "ID".into());
+            i = j + 1;
             continue;
         }
         if ch == '\'' || ch == '"' {
@@ -273,28 +356,47 @@ pub fn ocultar_claves(sql: &str) -> String {
                 }
                 j += 1;
             }
-            let n = ultimas.len();
-            let ultima = ultimas.last().map(String::as_str);
-            let clave = ultima == Some("PASSWORD")
-                || (ultima == Some("BY") && n >= 2 && ultimas[n - 2] == "IDENTIFIED");
-            if clave {
+            // Prefijos pegados a la comilla (`N'…'`, `E'…'`, `U&'…'`): no
+            // cuentan.
+            let mut n = ultimas.len();
+            if n > 0 && i > 0 && matches!(ultimas[n - 1].as_str(), "N" | "E" | "U") && (c[i - 1].is_alphabetic() || c[i - 1] == '&') {
+                n -= 1;
+            }
+            if es_clave(&ultimas, n) {
                 r.push(ch);
                 r.push_str("***");
                 r.push(ch);
             } else {
                 r.extend(&c[i..(j + 1).min(c.len())]);
             }
+            anotar(&mut ultimas, "LIT".into());
             i = j + 1;
-            ultimas.clear();
             continue;
         }
-        if !ch.is_whitespace() && !matches!(ch, '(' | '=') {
-            ultimas.clear();
+        match ch {
+            '=' => anotar(&mut ultimas, "=".into()),
+            '&' => {}
+            // Fin de sentencia o de lista: se empieza de nuevo.
+            ';' | ',' | ')' => ultimas.clear(),
+            _ => {}
         }
         r.push(ch);
         i += 1;
     }
     r
+}
+
+/// ¿Es una contraseña el literal que viene tras las `n` primeras piezas?
+fn es_clave(ultimas: &[String], n: usize) -> bool {
+    let previas = &ultimas[..n.min(ultimas.len())];
+    let ultima = previas.last().map(String::as_str);
+    let penultima = n.checked_sub(2).and_then(|k| previas.get(k)).map(String::as_str);
+    let palabra_clave = |w: Option<&str>| w.is_some_and(|w| w == "PASSWORD" || w == "SECRET" || w.ends_with("_PASSWORD"));
+    let identificado = previas.iter().any(|w| w == "IDENTIFIED");
+    let set_password = previas.windows(2).any(|w| w[0] == "SET" && w[1] == "PASSWORD");
+    palabra_clave(ultima)
+        || (ultima == Some("=") && (palabra_clave(penultima) || set_password))
+        || (matches!(ultima, Some("BY" | "AS" | "REPLACE" | "USING")) && identificado)
 }
 
 /// ¿Es una lectura según la clase? (Para las conexiones de solo lectura).
@@ -497,6 +599,36 @@ mod tests {
         assert_eq!(ocultar_claves("CREATE USER 'ana'@'%' IDENTIFIED BY 'x''y'"), "CREATE USER 'ana'@'%' IDENTIFIED BY '***'");
         assert_eq!(ocultar_claves("SET PASSWORD = PASSWORD('nueva')"), "SET PASSWORD = PASSWORD('***')");
         assert_eq!(ocultar_claves("CREATE LOGIN ana WITH PASSWORD = 'Abc1!'"), "CREATE LOGIN ana WITH PASSWORD = '***'");
+        assert_eq!(ocultar_claves("CREATE LOGIN [ana] WITH PASSWORD = N'Abc1!', CHECK_POLICY = ON"), "CREATE LOGIN [ana] WITH PASSWORD = N'***', CHECK_POLICY = ON");
+        assert_eq!(
+            ocultar_claves("ALTER USER 'a'@'%' IDENTIFIED WITH caching_sha2_password BY 'x'"),
+            "ALTER USER 'a'@'%' IDENTIFIED WITH caching_sha2_password BY '***'"
+        );
+        assert_eq!(ocultar_claves("CREATE USER a IDENTIFIED WITH mysql_native_password AS '*ABC'"), "CREATE USER a IDENTIFIED WITH mysql_native_password AS '***'");
+        assert_eq!(ocultar_claves("CREATE ROLE \"r\" LOGIN ENCRYPTED PASSWORD 'x' VALID UNTIL '2030-01-01'"), "CREATE ROLE \"r\" LOGIN ENCRYPTED PASSWORD '***' VALID UNTIL '2030-01-01'");
+        assert_eq!(ocultar_claves("SELECT N'hola' AS saludo"), "SELECT N'hola' AS saludo");
+        assert_eq!(ocultar_claves("SET PASSWORD FOR 'ana'@'%' = 'secreto3'"), "SET PASSWORD FOR 'ana'@'%' = '***'");
+        assert_eq!(ocultar_claves("SET PASSWORD = 'x'"), "SET PASSWORD = '***'");
+        assert_eq!(ocultar_claves("CREATE USER `o'neil`@`%` IDENTIFIED BY 'secreto1'"), "CREATE USER `o'neil`@`%` IDENTIFIED BY '***'");
+        assert_eq!(ocultar_claves("CREATE LOGIN [o'neil] WITH PASSWORD = 'secreto2'"), "CREATE LOGIN [o'neil] WITH PASSWORD = '***'");
+        assert_eq!(ocultar_claves("ALTER USER u IDENTIFIED BY 'nueva' REPLACE 'vieja'"), "ALTER USER u IDENTIFIED BY '***' REPLACE '***'");
+        assert_eq!(ocultar_claves("SELECT a FROM t WHERE b = 'x'; SET PASSWORD = 'y'"), "SELECT a FROM t WHERE b = 'x'; SET PASSWORD = '***'");
+        assert_eq!(ocultar_claves("SELECT `password`, 'x' FROM t"), "SELECT `password`, 'x' FROM t");
+        assert_eq!(ocultar_claves("ALTER ROLE r PASSWORD $$s5$$"), "ALTER ROLE r PASSWORD $$***$$");
+        assert_eq!(ocultar_claves("ALTER ROLE r PASSWORD $t$s5$t$; SELECT $$x$$"), "ALTER ROLE r PASSWORD $t$***$t$; SELECT $$x$$");
+        assert_eq!(ocultar_claves("ALTER ROLE r PASSWORD E's6'"), "ALTER ROLE r PASSWORD E'***'");
+        assert_eq!(ocultar_claves("ALTER ROLE r PASSWORD U&'s6'"), "ALTER ROLE r PASSWORD U&'***'");
+        assert_eq!(ocultar_claves("CREATE USER u IDENTIFIED VIA ed25519 USING 'h'"), "CREATE USER u IDENTIFIED VIA ed25519 USING '***'");
+        assert_eq!(
+            ocultar_claves("ALTER LOGIN x WITH PASSWORD='n' OLD_PASSWORD='s8'"),
+            "ALTER LOGIN x WITH PASSWORD='***' OLD_PASSWORD='***'"
+        );
+        assert_eq!(ocultar_claves("CHANGE MASTER TO MASTER_PASSWORD='s9'"), "CHANGE MASTER TO MASTER_PASSWORD='***'");
+        assert_eq!(ocultar_claves("CREATE DATABASE SCOPED CREDENTIAL c WITH IDENTITY = 'i', SECRET = 's10'"), "CREATE DATABASE SCOPED CREDENTIAL c WITH IDENTITY = 'i', SECRET = '***'");
+        assert_eq!(ocultar_claves("ALTER ROLE r PASSWORD /* nota */ 's'"), "ALTER ROLE r PASSWORD /* nota */ '***'");
+        assert_eq!(ocultar_claves("-- it's mine\nALTER ROLE x PASSWORD 's11'"), "-- it's mine\nALTER ROLE x PASSWORD '***'");
+        assert_eq!(ocultar_claves("SELECT $1, price$ FROM t"), "SELECT $1, price$ FROM t");
+        assert_eq!(ocultar_claves("CREATE USER u IDENTIFIED BY \"x\""), "CREATE USER u IDENTIFIED BY \"***\"");
         assert_eq!(ocultar_claves("SELECT 'PASSWORD' FROM t WHERE a = 'b'"), "SELECT 'PASSWORD' FROM t WHERE a = 'b'");
     }
 

@@ -268,15 +268,19 @@ pub fn mostrar_atajos(app: &Rc<App>) {
     let g = gtk::Grid::new();
     g.set_column_spacing(18);
     g.set_row_spacing(6);
-    for (i, (nombre, descripcion, _)) in acciones::ACCIONES.iter().enumerate() {
-        let a = widgets::etiqueta(&acciones::legible(&acciones::atajo(&prefs.atajos, nombre)), &["atajo"]);
+    // Solo las acciones que tienen atajo (las demás se lo pueden poner en
+    // Ajustes).
+    let con_atajo: Vec<(String, &str)> =
+        acciones::ACCIONES.iter().map(|(n, d, _)| (acciones::atajo(&prefs.atajos, n), *d)).filter(|(a, _)| !a.is_empty()).collect();
+    for (i, (atajo, descripcion)) in con_atajo.iter().enumerate() {
+        let a = widgets::etiqueta(&acciones::legible(atajo), &["atajo"]);
         a.set_halign(gtk::Align::Start);
         g.attach(&a, 0, i as i32, 1, 1);
         g.attach(&widgets::etiqueta(descripcion, &[]), 1, i as i32, 1, 1);
     }
     let extra = [("Esc", "Cancelar la ejecución (en el editor)"), ("Ctrl+0", "Poner NULL en la celda"), ("Supr", "Marcar las filas para borrar"), ("Ctrl+Mayús+C", "Copiar las filas como TSV")];
     for (i, (a, d)) in extra.iter().enumerate() {
-        let r = (acciones::ACCIONES.len() + i) as i32;
+        let r = (con_atajo.len() + i) as i32;
         let l = widgets::etiqueta(a, &["atajo"]);
         l.set_halign(gtk::Align::Start);
         g.attach(&l, 0, r, 1, 1);

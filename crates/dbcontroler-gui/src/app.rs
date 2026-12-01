@@ -639,7 +639,7 @@ impl App {
             "confirmar" | "deshacer" => self.terminar_transaccion(nombre == "confirmar"),
             "inicio" => self.mostrar_inicio(),
             "ajustes" => crate::pantallas::ajustes::abrir(self),
-            "constructor" | "asistente" | "diagrama" => {
+            "constructor" | "asistente" | "diagrama" | "usuarios" => {
                 let activa = self.conexion_activa();
                 let base = activa.as_ref().and_then(|_| self.base_activa());
                 let Some(c) = activa.or_else(|| self.conexiones.borrow().values().next().cloned()) else {
@@ -651,6 +651,7 @@ impl App {
                     "asistente" => {
                         crate::pantallas::asistente::abrir_en(self, &c, base);
                     }
+                    "usuarios" => crate::pantallas::usuarios::abrir(self, &c),
                     _ => crate::pantallas::diagrama::abrir(self, &c, base, None),
                 }
             }

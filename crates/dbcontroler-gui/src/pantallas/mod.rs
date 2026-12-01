@@ -16,6 +16,7 @@ pub mod plan;
 pub mod servidor;
 pub mod tabla;
 pub mod trabajos;
+pub mod usuarios;
 
 use std::rc::Rc;
 use std::sync::Arc;

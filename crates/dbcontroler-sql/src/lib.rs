@@ -22,6 +22,7 @@
 //!   donde …») y su intérprete de frases.
 //! * [`plantillas`]: fragmentos reutilizables con marcadores.
 //! * [`ddl`]: CREATE y ALTER por dialecto para el diseñador de tablas.
+//! * [`usuarios`]: usuarios, roles y permisos: lectura y SQL de los cambios.
 //!
 //! Todo es determinista y síncrono: se puede llamar desde el hilo de la
 //! interfaz siempre que la entrada sea de tamaño razonable (un editor); los
@@ -39,6 +40,7 @@ pub mod explicacion;
 pub mod formato;
 pub mod lexico;
 pub mod plantillas;
+pub mod usuarios;
 pub mod validacion;
 
 pub use catalogo::{Catalogo, ColumnaCat, ForaneaCat, RefTabla, TablaCat, TipoTablaCat};

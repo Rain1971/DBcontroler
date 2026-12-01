@@ -64,6 +64,16 @@ pub fn abrir(app: &Rc<App>, c: &Rc<ConexionUi>) {
     raiz.set_margin_bottom(14);
     let (cab, _, acciones) = widgets::cabecera(&format!("Servidor de «{}»", c.perfil.nombre), &c.perfil.destino_legible());
     let refrescar = widgets::boton("Refrescar", Some("view-refresh-symbolic"), "cristal");
+    if dbcontroler_motor::sql::usuarios::admite(c.dialecto()) {
+        let usuarios = widgets::boton("Usuarios y permisos", Some("system-users-symbolic"), "cristal");
+        let (a, c2) = (Rc::downgrade(app), c.clone());
+        usuarios.connect_clicked(move |_| {
+            if let Some(a) = a.upgrade() {
+                crate::pantallas::usuarios::abrir(&a, &c2);
+            }
+        });
+        acciones.append(&usuarios);
+    }
     acciones.append(&refrescar);
     raiz.append(&cab);
     let cifras = widgets::hbox(12);

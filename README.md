@@ -191,6 +191,52 @@ Diagrama ER interactivo dibujado con cairo:
 
 ![Panel del servidor](docs/capturas/servidor.png)
 
+### Usuarios y permisos
+
+En MySQL, MariaDB, PostgreSQL y SQL Server (SQLite no tiene usuarios). Se
+abre desde el menú de la conexión en el navegador o desde el panel del
+servidor.
+
+* **Lista de cuentas**: usuarios y roles, con buscador. Las cuentas internas
+  del servidor se ocultan salvo que se pidan. En MySQL y MariaDB cada
+  cuenta va con su equipo (`ana@%`).
+* **Datos**: nombre, equipo (MySQL y MariaDB), contraseña nueva y los
+  atributos de cada motor, cada uno explicado:
+  * MySQL y MariaDB: cuenta bloqueada y contraseña caducada.
+  * PostgreSQL: iniciar sesión, superusuario, crear bases, crear roles,
+    heredar, replicación y seguridad por filas.
+  * SQL Server: inicio de sesión activo, política de contraseñas,
+    caducidad y obligar a cambiarla.
+
+  También el límite de conexiones y, en PostgreSQL, la fecha de validez.
+  En SQL Server, el usuario en la base de trabajo.
+* **Roles**: casillas con los roles de los que es miembro. En SQL Server,
+  separados en roles de servidor y de la base.
+* **Permisos**: una fila por ámbito (servidor, base, esquema, todas las
+  tablas de un esquema, tabla, vista, secuencia o rutina) con una casilla
+  por privilegio. Cada casilla pasa por concedido, con delegación
+  (`WITH GRANT OPTION`) y, en SQL Server, denegado (`DENY`). Cada fila tiene
+  atajos: solo lectura, lectura y escritura, todo y nada.
+  «Añadir permisos sobre…» abre otra base, esquema u objeto.
+* **Antes de aplicar** se ve el SQL que se va a ejecutar, con las
+  contraseñas tapadas. En las conexiones de producción hay que escribir
+  el nombre de la cuenta para confirmar. Al terminar se vuelve a leer la
+  cuenta y se avisa si el servidor no ha dejado algo como se pidió.
+* **Contraseñas**:
+  * No se guardan en el historial: ahí aparecen como `'***'`.
+  * En PostgreSQL se envían ya cifradas (verificador SCRAM-SHA-256, como
+    `\password` de psql), para que no queden legibles en el registro del
+    servidor.
+* **Detalles de cada motor que se respetan**:
+  * En MySQL y MariaDB, los `_` y `%` del nombre de una base se escapan
+    para que el permiso no valga para otras bases con nombre parecido. La
+    delegación es de todo el nivel y se cambia a la vez en toda la fila.
+  * En PostgreSQL 16 y posteriores, quitar a alguien de un rol quita también
+    la pertenencia que le dio otro rol.
+  * En SQL Server, los permisos de servidor se dan desde `master`.
+
+![Usuarios y permisos](docs/capturas/usuarios.png)
+
 ### Importar, exportar, volcar y restaurar
 
 * **Importar** CSV, JSON o Excel a una tabla. Se ve una muestra con los

@@ -5,7 +5,7 @@ use gtk4 as gtk;
 use gtk4::gdk;
 
 /// Nombre interno, descripción y atajo por defecto (formato de GTK).
-pub const ACCIONES: [(&str, &str, &str); 27] = [
+pub const ACCIONES: [(&str, &str, &str); 28] = [
     ("ejecutar", "Ejecutar la sentencia del cursor o la selección", "<Control>Return"),
     ("ejecutar-script", "Ejecutar el script entero", "<Control><Shift>Return"),
     ("cancelar", "Cancelar la ejecución", "<Control>period"),
@@ -29,6 +29,9 @@ pub const ACCIONES: [(&str, &str, &str); 27] = [
     ("constructor", "Constructor visual de consultas", "<Control><Shift>b"),
     ("asistente", "Asistente «¿Qué quieres consultar?»", "<Control><Shift>a"),
     ("diagrama", "Diagrama de relaciones", "<Control><Shift>d"),
+    // Sin atajo de serie (Ctrl+Mayús+U es la entrada de Unicode de GTK); se
+    // le puede poner uno en Ajustes.
+    ("usuarios", "Usuarios y permisos de la conexión", ""),
     ("graficos", "Gráfico del resultado", "<Control><Shift>g"),
     ("inicio", "Volver al inicio", "<Alt>Home"),
     ("ajustes", "Ajustes", "<Control>comma"),

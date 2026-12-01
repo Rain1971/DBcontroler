@@ -5,8 +5,8 @@
 //!
 //! Pantallas: `inicio`, `conexion`, `editor`, `autocompletado`,
 //! `resultados`, `ayuda`, `tabla`, `estructura`, `disenador`, `diagrama`,
-//! `constructor`, `subconsultas`, `subconsultas-dentro`, `agrupar`, `unir-columnas`, `asistente`, `plan`, `graficos`, `servidor`, `ajustes`,
-//! `busqueda` e `historial`. Con el sufijo `-claro`, en tema claro.
+//! `constructor`, `subconsultas`, `subconsultas-dentro`, `agrupar`, `unir-columnas`, `asistente`, `plan`, `graficos`, `servidor`, `usuarios`,
+//! `ajustes`, `busqueda` e `historial`. Con el sufijo `-claro`, en tema claro.
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -294,6 +294,12 @@ fn ir_a(app: &Rc<App>, pantalla: &str) {
             })
         }),
         "servidor" => con_demo(app, move |c| pantallas::servidor::abrir(&a, &c)),
+        "usuarios" => con_demo(app, move |c| {
+            pantallas::usuarios::abrir(&a, &c);
+            // Con una cuenta elegida, para que se vea el editor.
+            let a2 = a.clone();
+            despues(2500, move || pantallas::usuarios::elegir_primera(&a2, &c));
+        }),
         "busqueda" => con_demo(app, move |c| {
             con_catalogo(c, move |_| pantallas::busqueda::abrir_con(&a, "ped"));
         }),

@@ -349,6 +349,34 @@ tabla inexistente (42P01, 1146, 208, `no such table`), columna (42703,
 autenticación (28P01, 1045, 18456), bloqueo (40P01, 1213, 1205, `database
 is locked`), tiempo (57014, 3024), conexión (08xxx, 2002/2003/2013).
 
+### 3.8b `usuarios` — usuarios, roles y permisos
+
+Sin red, como el resto del paquete: la interfaz ejecuta las consultas.
+
+* Modelo: `Cuenta {nombre, host, tipo: Usuario|Rol|RolFijo|Grupo, atributos,
+  limite_conexiones, caduca, autenticacion, miembro_de, roles_base,
+  usuario_en_base, de_sistema}`, `Permiso {privilegio, ambito, estado:
+  Concedido|ConDelegacion|Denegado, columnas}`, `AmbitoPermiso {Servidor,
+  Base, Esquema, TodasLasTablas, Objeto}`, `DetalleCuenta`.
+* Lectura: `consultas_cuentas` / `consultas_permisos` (con alias fijos y
+  algunas opcionales según la versión) → `cuentas_desde` /
+  `permisos_desde` a partir de `Conjunto` (columnas y filas en texto).
+* Cambios: `diferencias_en(dialecto, antes, después, clave)` da la lista
+  de `Cambio` en orden ejecutable y `sql_cambios` el script. Reglas de
+  cada motor:
+  * MySQL y MariaDB: la delegación es del nivel (`ajustar_delegacion`) y
+    al quitar la última se revoca la `GRANT OPTION`. Los nombres de base
+    se escapan en los GRANT. Las contraseñas con `\` se aplican quitando
+    `NO_BACKSLASH_ESCAPES`.
+  * PostgreSQL: verificador SCRAM calculado en el cliente. La pertenencia
+    a un rol se quita de todos los concedentes (`GRANTED BY`, en un bloque
+    `DO`).
+  * SQL Server: inicio de sesión más usuario de la base; los permisos de
+    servidor se dan con `master.sys.sp_executesql`. `MUST_CHANGE` va con
+    la contraseña nueva.
+* Submódulos `mysql`, `postgres` y `sqlserver`, cada uno con pruebas del
+  SQL de todos los cambios y de la lectura de filas de ejemplo.
+
 ### 3.9 `constructor` — constructor visual
 
 Modelo serializable (se guarda con el script como JSON en un comentario
