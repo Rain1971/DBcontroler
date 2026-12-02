@@ -195,6 +195,8 @@ pub struct Edicion {
     /// Motor, para calcular los cambios con sus reglas (en MySQL y MariaDB
     /// la delegación es de todo el nivel).
     pub dialecto: Option<Dialecto>,
+    /// Cuenta nueva hecha duplicando esta (`nombre@host`).
+    pub origen: Option<String>,
 }
 
 impl Edicion {
@@ -217,7 +219,7 @@ impl Edicion {
     /// contraseña todavía no tiene nada.
     pub fn pendiente(&self) -> bool {
         if self.nueva {
-            !self.despues.cuenta.nombre.trim().is_empty() || !self.clave.is_empty()
+            self.origen.is_some() || !self.despues.cuenta.nombre.trim().is_empty() || !self.clave.is_empty()
         } else {
             !self.cambios().is_empty()
         }
@@ -519,6 +521,28 @@ pub fn abrir(app: &Rc<App>, c: &Rc<ConexionUi>) {
             }
         }));
     });
+    // Menú contextual de la lista.
+    let clic = gtk::GestureClick::new();
+    clic.set_button(3);
+    let yo = Rc::downgrade(&p);
+    clic.connect_pressed(move |_, _, x, y| {
+        let Some(p) = yo.upgrade() else { return };
+        let Some(fila) = p.lista.row_at_y(y as i32) else { return };
+        let Some(i) = p.en_lista.borrow().get(fila.index() as usize).copied() else { return };
+        let Some(cuenta) = p.cuentas.borrow().get(i).cloned() else { return };
+        if !usuarios::se_puede_duplicar(&cuenta) {
+            return;
+        }
+        let yo = Rc::downgrade(&p);
+        let duplicar: Rc<dyn Fn()> = Rc::new(move || {
+            if let Some(p) = yo.upgrade() {
+                p.duplicar(cuenta.clone());
+            }
+        });
+        let punto = p.lista.compute_point(&fila, &gtk::graphene::Point::new(x as f32, y as f32)).unwrap_or_else(|| gtk::graphene::Point::new(x as f32, 0.0));
+        widgets::menu_en(&fila, f64::from(punto.x()), f64::from(punto.y()), vec![("Duplicar con otro nombre…".to_string(), "edit-copy-symbolic", duplicar)]);
+    });
+    p.lista.add_controller(clic);
     for (b, tipo) in [(&nuevo_usuario, TipoCuenta::Usuario), (&nuevo_rol, TipoCuenta::Rol)] {
         let yo = Rc::downgrade(&p);
         b.connect_clicked(move |_| {
@@ -946,6 +970,73 @@ impl PestanaUsuarios {
         self.construir_editor();
     }
 
+    /// Empieza una cuenta nueva con los datos, roles y permisos de
+    /// `cuenta` tal como están en el servidor; solo falta el nombre (y la
+    /// contraseña).
+    fn duplicar(self: &Rc<Self>, cuenta: Cuenta) {
+        let yo = Rc::downgrade(self);
+        self.tras_descartar(Rc::new(move || {
+            let Some(p) = yo.upgrade() else { return };
+            // Si es la que se está viendo y ya tiene los permisos, sirven.
+            let leida = p
+                .edicion
+                .borrow()
+                .as_ref()
+                .filter(|e| !e.nueva && e.antes.cuenta.misma(&cuenta) && !e.cargando && e.error_permisos.is_none())
+                .map(|e| e.antes.clone());
+            if let Some(origen) = leida {
+                p.empezar_copia(&origen);
+                return;
+            }
+            let d = p.c.dialecto();
+            let base = p.c.base_trabajo();
+            let consultas = match usuarios::consultas_permisos(d, &cuenta, base.as_deref()) {
+                Ok(q) => q,
+                Err(e) => {
+                    if let Some(app) = p.app.upgrade() {
+                        app.avisos.mostrar(&e.to_string(), TipoAviso::Error);
+                    }
+                    return;
+                }
+            };
+            let n = p.lectura.get() + 1;
+            p.lectura.set(n);
+            let cuenta = cuenta.clone();
+            glib::spawn_future_local(async move {
+                let Some(app) = p.app.upgrade() else { return };
+                let r = leer(&app, &p.c, &consultas, base.clone()).await;
+                if p.lectura.get() != n {
+                    return;
+                }
+                match r {
+                    Ok(conjuntos) => {
+                        let permisos = usuarios::permisos_desde(d, &cuenta, base.as_deref(), &conjuntos);
+                        p.empezar_copia(&DetalleCuenta { cuenta: cuenta.clone(), permisos });
+                    }
+                    Err(x) => widgets::informar(
+                        app.ventana.upcast_ref(),
+                        "No se puede duplicar la cuenta",
+                        &format!("No se pudieron leer sus permisos.\n\n{x}"),
+                    ),
+                }
+                app.actualizar_estado();
+            });
+        }));
+    }
+
+    fn empezar_copia(self: &Rc<Self>, origen: &DetalleCuenta) {
+        let copia = usuarios::duplicado(origen);
+        // `antes` como el de una cuenta nueva: sin permisos.
+        let mut e = Edicion::de(copia.cuenta.clone(), true);
+        e.despues = copia;
+        e.ambitos = ambitos_de(&e.despues.permisos);
+        e.dialecto = Some(self.c.dialecto());
+        e.origen = Some(usuarios::id_cuenta(&origen.cuenta));
+        *self.edicion.borrow_mut() = Some(e);
+        self.marcar_en_lista();
+        self.construir_editor();
+    }
+
     // ───────────────────────────── Editor ─────────────────────────────
 
     fn construir_editor(self: &Rc<Self>) {
@@ -970,7 +1061,11 @@ impl PestanaUsuarios {
         titulo.append(&widgets::insignia(icono_tipo(cuenta.tipo), false));
         let textos = widgets::vbox(2);
         let nombre_titulo = if e.nueva {
-            if cuenta.tipo == TipoCuenta::Usuario { "Usuario nuevo".to_string() } else { "Rol nuevo".to_string() }
+            let n = if cuenta.tipo == TipoCuenta::Usuario { "Usuario nuevo" } else { "Rol nuevo" };
+            match &e.origen {
+                Some(o) => format!("{n}, copia de {o}"),
+                None => n.to_string(),
+            }
         } else {
             usuarios::id_cuenta(&e.antes.cuenta)
         };
@@ -1033,7 +1128,30 @@ impl PestanaUsuarios {
         let m = self.c.motor();
         let cuenta = &e.despues.cuenta;
         let t = widgets::tarjeta(10);
-        t.append(&widgets::etiqueta("Datos", &["titulo-tarjeta"]));
+        let cab = widgets::hbox(8);
+        let tt = widgets::etiqueta("Datos", &["titulo-tarjeta"]);
+        tt.set_hexpand(true);
+        cab.append(&tt);
+        if !e.nueva && usuarios::se_puede_duplicar(&e.antes.cuenta) {
+            let b = widgets::boton("Duplicar…", Some("edit-copy-symbolic"), "cristal");
+            b.add_css_class("compacto");
+            b.set_tooltip_text(Some("Cuenta nueva con los mismos datos, roles y permisos (tal como están en el servidor), con otro nombre"));
+            let yo = Rc::downgrade(self);
+            let origen = e.antes.cuenta.clone();
+            b.connect_clicked(move |_| {
+                if let Some(p) = yo.upgrade() {
+                    p.duplicar(origen.clone());
+                }
+            });
+            cab.append(&b);
+        }
+        t.append(&cab);
+        if let Some(o) = &e.origen {
+            t.append(&widgets::parrafo(
+                &format!("Lleva los roles y permisos de {o}. Escriba el nombre{} y revíselo antes de aplicar.", if cuenta.tipo == TipoCuenta::Usuario { " y la contraseña" } else { "" }),
+                &["tenue", "pequeno"],
+            ));
+        }
 
         // Nombre y equipo.
         let fila = widgets::hbox(12);
@@ -1174,6 +1292,19 @@ impl PestanaUsuarios {
             u.set_width_chars(20);
             // El nombre de un usuario que ya existe no se cambia aquí.
             u.set_sensitive(e.antes.cuenta.usuario_en_base.is_none() || e.nueva);
+            // En una cuenta nueva, el usuario de la base sigue al nombre
+            // mientras no se escriba otro.
+            if e.nueva {
+                let anterior = Rc::new(RefCell::new(cuenta.nombre.clone()));
+                let u2 = u.clone();
+                nombre.connect_changed(move |x| {
+                    let t = x.text().to_string();
+                    if u2.text().trim() == anterior.borrow().trim() {
+                        u2.set_text(&t);
+                    }
+                    *anterior.borrow_mut() = t;
+                });
+            }
             let s = gtk::Switch::new();
             s.set_active(cuenta.usuario_en_base.is_some());
             caja.append(&u);

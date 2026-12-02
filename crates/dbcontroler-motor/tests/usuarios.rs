@@ -746,6 +746,26 @@ fn mariadb_usuarios_ida_y_vuelta() {
             p.comprobar("varios cambios a la vez", "base", pares(&[("DELETE", D), ("SELECT", D)]), en(&cu, &base));
         }
 
+        // ── 15b. Duplicar con otro nombre y otro equipo ──
+        let uc = "dbc_prueba_copia";
+        let mut copia = usuarios::duplicado(&cu);
+        p.comprobar("duplicar", "nombre vacío", String::new(), copia.cuenta.nombre.clone());
+        copia.cuenta.nombre = uc.into();
+        copia.cuenta.host = Some("192.168.%".into());
+        if let Some(x) = p.crear("duplicar", &copia, Some("Copia-5")).await {
+            p.comprobar("duplicar", "permisos", cu.permisos.len(), x.permisos.len());
+            let quitar_cuenta = |d: &DetalleCuenta| d.permisos.iter().map(|q| (q.privilegio.clone(), q.ambito.clone(), q.estado, q.columnas.clone())).collect::<Vec<_>>();
+            p.comprobar("duplicar", "mismos permisos", quitar_cuenta(&cu), quitar_cuenta(&x));
+            p.comprobar("duplicar", "bloqueada", cu.cuenta.tiene(Atributo::Bloqueada), x.cuenta.tiene(Atributo::Bloqueada));
+            p.comprobar("duplicar", "límite", cu.cuenta.limite_conexiones, x.cuenta.limite_conexiones);
+            p.comprobar("duplicar", "roles", cu.cuenta.miembro_de.clone(), x.cuenta.miembro_de.clone());
+            // El original no se toca.
+            if let Some(o) = p.detalle(&cu.cuenta.nombre, cu.cuenta.host.as_deref()).await {
+                p.comprobar("duplicar", "original intacto", cu.permisos.clone(), o.permisos);
+            }
+            p.aplicar("borrar la copia", &[Cambio::Borrar(x.cuenta.clone())]).await;
+        }
+
         // ── 16. Quitar todos los permisos ──
         if let Some(x) = p.editar("quitar todos los permisos", &cu, None, |e| e.permisos.clear()).await {
             cu = x;

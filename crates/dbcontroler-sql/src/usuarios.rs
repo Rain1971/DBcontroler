@@ -769,6 +769,27 @@ pub fn diferencias_en(d: Dialecto, antes: &DetalleCuenta, despues: &DetalleCuent
     v
 }
 
+/// ¿Se puede duplicar la cuenta? Los roles fijos y los grupos de Windows
+/// no se crean con otro nombre.
+pub fn se_puede_duplicar(c: &Cuenta) -> bool {
+    matches!(c.tipo, TipoCuenta::Usuario | TipoCuenta::Rol)
+}
+
+/// Cuenta nueva con lo mismo que `origen` (equipo, atributos, límite,
+/// caducidad, roles y permisos) y el nombre vacío para escribir el otro.
+/// En SQL Server, si el origen tiene usuario en la base de trabajo, la
+/// copia también lo lleva, con el nombre por escribir. Se crea con
+/// [`cambios_crear`].
+pub fn duplicado(origen: &DetalleCuenta) -> DetalleCuenta {
+    let mut cuenta = origen.cuenta.clone();
+    cuenta.nombre = String::new();
+    cuenta.de_sistema = false;
+    if cuenta.usuario_en_base.is_some() {
+        cuenta.usuario_en_base = Some(String::new());
+    }
+    DetalleCuenta { cuenta, permisos: origen.permisos.clone() }
+}
+
 /// Cambios para crear una cuenta nueva con sus permisos.
 pub fn cambios_crear(nueva: &DetalleCuenta, clave: Option<&str>) -> Vec<Cambio> {
     let mut cuenta = nueva.cuenta.clone();
@@ -966,6 +987,42 @@ mod tests {
         assert!(matches!(&v[0], Cambio::Crear { cuenta, clave: Some(c) } if cuenta.miembro_de.is_empty() && c == "x"));
         assert!(matches!(&v[1], Cambio::AnadirARol { rol, .. } if rol == "r"));
         assert!(matches!(&v[2], Cambio::Conceder { .. }));
+    }
+
+    #[test]
+    fn duplicar_cuenta() {
+        let origen = DetalleCuenta {
+            cuenta: Cuenta {
+                nombre: "ana".into(),
+                host: Some("192.168.1.%".into()),
+                atributos: vec![Atributo::Bloqueada],
+                limite_conexiones: Some(5),
+                miembro_de: vec!["lectores".into()],
+                de_sistema: true,
+                ..Default::default()
+            },
+            permisos: vec![
+                permiso("SELECT", AmbitoPermiso::Base("ventas".into()), EstadoPermiso::ConDelegacion),
+                permiso("RELOAD", AmbitoPermiso::Servidor, EstadoPermiso::Concedido),
+            ],
+        };
+        assert!(se_puede_duplicar(&origen.cuenta));
+        assert!(!se_puede_duplicar(&Cuenta { tipo: TipoCuenta::RolFijo, ..Default::default() }));
+        let mut copia = duplicado(&origen);
+        assert!(copia.cuenta.nombre.is_empty() && !copia.cuenta.de_sistema && copia.cuenta.usuario_en_base.is_none());
+        assert_eq!(copia.cuenta.host.as_deref(), Some("192.168.1.%"));
+        assert_eq!(copia.permisos, origen.permisos);
+        copia.cuenta.nombre = "eva".into();
+        for d in [Dialecto::MySql, Dialecto::MariaDb] {
+            let sql = sql_cambios(d, &cambios_crear(&copia, Some("x"))).unwrap();
+            assert!(sql.contains("CREATE USER `eva`@`192.168.1.%` IDENTIFIED BY 'x' WITH MAX_USER_CONNECTIONS 5 ACCOUNT LOCK"), "{sql}");
+            assert!(sql.contains("GRANT `lectores`") && sql.contains("TO `eva`@`192.168.1.%`;"), "{sql}");
+            assert!(sql.contains("GRANT SELECT ON `ventas`.* TO `eva`@`192.168.1.%` WITH GRANT OPTION"), "{sql}");
+            assert!(sql.contains("GRANT RELOAD ON *.* TO `eva`@`192.168.1.%`"), "{sql}");
+            assert!(!sql.contains("`ana`"), "{sql}");
+        }
+        let sqlserver = duplicado(&DetalleCuenta { cuenta: Cuenta { nombre: "ana".into(), usuario_en_base: Some("ana".into()), ..Default::default() }, permisos: vec![] });
+        assert_eq!(sqlserver.cuenta.usuario_en_base.as_deref(), Some(""));
     }
 
     #[test]
