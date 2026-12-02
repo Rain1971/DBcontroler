@@ -670,6 +670,17 @@ pub fn delegacion_por_ambito(d: Dialecto) -> bool {
     matches!(d, Dialecto::MySql | Dialecto::MariaDb)
 }
 
+/// Privilegios que comparten la delegación: los de un mismo ámbito. En
+/// MySQL 8 los privilegios dinámicos del servidor (`BACKUP_ADMIN`,
+/// `SYSTEM_USER`…) son la excepción: cada uno lleva su propia delegación.
+fn grupo_delegacion(d: Dialecto, p: &Permiso) -> (AmbitoPermiso, Option<String>) {
+    if d == Dialecto::MySql && p.ambito == AmbitoPermiso::Servidor && !mysql::es_estatico_de_servidor(&p.privilegio) {
+        (p.ambito.clone(), Some(p.privilegio.trim().to_uppercase()))
+    } else {
+        (p.ambito.clone(), None)
+    }
+}
+
 /// En MySQL y MariaDB deja la delegación igual en todos los privilegios
 /// concedidos de cada ámbito, como la dejará el servidor: si en un ámbito
 /// se ha dado la delegación a algún privilegio que no la tenía, la tienen
@@ -679,28 +690,30 @@ pub fn ajustar_delegacion(d: Dialecto, antes: &DetalleCuenta, despues: &mut Deta
     if !delegacion_por_ambito(d) {
         return;
     }
-    let ambitos: Vec<AmbitoPermiso> = {
-        let mut v: Vec<AmbitoPermiso> = Vec::new();
+    let grupos: Vec<(AmbitoPermiso, Option<String>)> = {
+        let mut v = Vec::new();
         for p in &despues.permisos {
-            if !v.contains(&p.ambito) {
-                v.push(p.ambito.clone());
+            let g = grupo_delegacion(d, p);
+            if !v.contains(&g) {
+                v.push(g);
             }
         }
         v
     };
-    for a in ambitos {
+    for g in grupos {
+        let de = |p: &Permiso| grupo_delegacion(d, p) == g;
         let antes_del = |p: &Permiso| antes.permisos.iter().find(|q| q.mismo(p)).map(|q| q.estado);
-        let delegaba = antes.permisos.iter().any(|q| q.ambito == a && q.estado == EstadoPermiso::ConDelegacion);
-        let ganado = despues.permisos.iter().any(|p| p.ambito == a && p.estado == EstadoPermiso::ConDelegacion && antes_del(p) != Some(EstadoPermiso::ConDelegacion));
-        let perdido = despues.permisos.iter().any(|p| p.ambito == a && p.estado == EstadoPermiso::Concedido && antes_del(p) == Some(EstadoPermiso::ConDelegacion));
+        let delegaba = antes.permisos.iter().any(|q| de(q) && q.estado == EstadoPermiso::ConDelegacion);
+        let ganado = despues.permisos.iter().any(|p| de(p) && p.estado == EstadoPermiso::ConDelegacion && antes_del(p) != Some(EstadoPermiso::ConDelegacion));
+        let perdido = despues.permisos.iter().any(|p| de(p) && p.estado == EstadoPermiso::Concedido && antes_del(p) == Some(EstadoPermiso::ConDelegacion));
         let estado = if perdido {
             EstadoPermiso::Concedido
-        } else if ganado || delegaba && despues.permisos.iter().any(|p| p.ambito == a && p.estado == EstadoPermiso::ConDelegacion) {
+        } else if ganado || delegaba && despues.permisos.iter().any(|p| de(p) && p.estado == EstadoPermiso::ConDelegacion) {
             EstadoPermiso::ConDelegacion
         } else {
             continue;
         };
-        for p in despues.permisos.iter_mut().filter(|p| p.ambito == a && p.estado != EstadoPermiso::Denegado) {
+        for p in despues.permisos.iter_mut().filter(|p| de(p) && p.estado != EstadoPermiso::Denegado) {
             p.estado = estado;
         }
     }
@@ -719,13 +732,14 @@ pub fn diferencias_en(d: Dialecto, antes: &DetalleCuenta, despues: &DetalleCuent
     if !delegacion_por_ambito(d) {
         return v;
     }
-    let mut quitadas: Vec<AmbitoPermiso> = Vec::new();
+    let mut quitadas: Vec<(AmbitoPermiso, Option<String>)> = Vec::new();
     v.retain(|c| match c {
         Cambio::QuitarDelegacion { permiso, .. } => {
-            if quitadas.contains(&permiso.ambito) {
+            let g = grupo_delegacion(d, permiso);
+            if quitadas.contains(&g) {
                 false
             } else {
-                quitadas.push(permiso.ambito.clone());
+                quitadas.push(g);
                 true
             }
         }
@@ -734,10 +748,22 @@ pub fn diferencias_en(d: Dialecto, antes: &DetalleCuenta, despues: &DetalleCuent
     // Con el nombre y el equipo finales (van después de renombrar).
     let cuenta = despues.cuenta.clone();
     for p in &antes.permisos {
-        let sigue = despues.permisos.iter().any(|q| q.ambito == p.ambito && q.estado == EstadoPermiso::ConDelegacion);
-        if p.estado == EstadoPermiso::ConDelegacion && !sigue && !quitadas.contains(&p.ambito) {
-            quitadas.push(p.ambito.clone());
+        let g = grupo_delegacion(d, p);
+        let sigue = despues.permisos.iter().any(|q| grupo_delegacion(d, q) == g && q.estado == EstadoPermiso::ConDelegacion);
+        if p.estado == EstadoPermiso::ConDelegacion && !sigue && !quitadas.contains(&g) {
+            quitadas.push(g);
             v.push(Cambio::QuitarDelegacion { cuenta: cuenta.clone(), permiso: p.clone() });
+        }
+    }
+    // MySQL: quitar la delegación de los privilegios estáticos del servidor
+    // (`REVOKE GRANT OPTION ON *.*`) puede llevarse también la de los
+    // dinámicos; los que deben seguir delegables se vuelven a dar después.
+    if d == Dialecto::MySql && quitadas.contains(&(AmbitoPermiso::Servidor, None)) {
+        for q in despues.permisos.iter().filter(|q| grupo_delegacion(d, q).1.is_some() && q.estado == EstadoPermiso::ConDelegacion) {
+            let ya = v.iter().any(|c| matches!(c, Cambio::Conceder { permiso, .. } if permiso.mismo(q) && permiso.estado == EstadoPermiso::ConDelegacion));
+            if !ya {
+                v.push(Cambio::Conceder { cuenta: cuenta.clone(), permiso: q.clone() });
+            }
         }
     }
     v

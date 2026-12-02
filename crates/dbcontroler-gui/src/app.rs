@@ -61,11 +61,13 @@ pub struct ConexionUi {
 
 impl ConexionUi {
     pub fn dialecto(&self) -> Dialecto {
-        self.perfil.motor.dialecto()
+        self.motor().dialecto()
     }
 
+    /// El motor que se ha encontrado al conectar, no el del perfil: un perfil
+    /// de MariaDB que apunta a un MySQL (o al revés) se trata como lo que es.
     pub fn motor(&self) -> Motor {
-        self.perfil.motor
+        self.info.borrow().motor
     }
 
     pub fn catalogo(&self) -> Arc<Catalogo> {
@@ -141,7 +143,7 @@ impl ConexionUi {
     /// servidor (un nombre `otra.tabla` es habitual y se valida y completa
     /// con él), del que [`ConexionUi::ajustar_catalogo`] hace el de cada base.
     pub fn ambito_de(&self, base: Option<&str>) -> Ambito {
-        match (self.perfil.motor, base) {
+        match (self.motor(), base) {
             (Motor::Sqlite | Motor::MySql | Motor::MariaDb, _) | (_, None) => Ambito::Servidor,
             (Motor::Postgres | Motor::SqlServer, Some(b)) => Ambito::Base(b.to_string()),
         }
@@ -151,7 +153,7 @@ impl ConexionUi {
     /// base: es la de por defecto (los nombres sin calificar son suyos) y
     /// la única de la ruta de búsqueda. En los demás motores, tal cual.
     pub fn ajustar_catalogo(&self, cat: Arc<Catalogo>, base: Option<&str>) -> Arc<Catalogo> {
-        match (self.perfil.motor, base) {
+        match (self.motor(), base) {
             (Motor::MySql | Motor::MariaDb, Some(b)) if cat.esquema_por_defecto.as_deref() != Some(b) || cat.base.as_deref() != Some(b) => {
                 let mut c = (*cat).clone();
                 c.base = Some(b.to_string());
@@ -166,7 +168,7 @@ impl ConexionUi {
     /// «Tienda · ventas»: la conexión con una base (la de la conexión si
     /// no se da).
     pub fn descripcion_en(&self, base: Option<&str>) -> String {
-        let base = match (base.map(str::to_string).or_else(|| self.base_trabajo()), self.perfil.motor) {
+        let base = match (base.map(str::to_string).or_else(|| self.base_trabajo()), self.motor()) {
             (_, Motor::Sqlite) | (None, _) => String::new(),
             (Some(b), _) => format!(" · {b}"),
         };
@@ -787,7 +789,7 @@ impl App {
                 Ok(abierta) => {
                     let c = Rc::new(ConexionUi {
                         id: abierta.id,
-                        catalogo: RefCell::new(Arc::new(Catalogo::vacio(abierta.perfil.motor.dialecto()))),
+                        catalogo: RefCell::new(Arc::new(Catalogo::vacio(abierta.info.motor.dialecto()))),
                         otros_catalogos: RefCell::new(HashMap::new()),
                         bases: RefCell::new(None),
                         perfil: abierta.perfil,

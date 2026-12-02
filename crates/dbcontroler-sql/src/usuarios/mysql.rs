@@ -98,6 +98,18 @@ const SERVIDOR_MYSQL: &[&str] = &[
     "REPLICATION SLAVE",
 ];
 
+/// ¿Es un privilegio estático del servidor de MySQL (los que comparten la
+/// delegación de `*.*`)? Los demás (`BACKUP_ADMIN`, `SYSTEM_USER`…) son
+/// dinámicos y cada uno tiene su propia delegación.
+pub(super) fn es_estatico_de_servidor(privilegio: &str) -> bool {
+    let p = privilegio.trim();
+    SERVIDOR_MYSQL.iter().any(|s| s.eq_ignore_ascii_case(p)) || ["USAGE", "GRANT OPTION", "ALL", "ALL PRIVILEGES"].iter().any(|s| s.eq_ignore_ascii_case(p))
+}
+
+fn dinamico_de_servidor(d: Dialecto, p: &Permiso) -> bool {
+    d == Dialecto::MySql && p.ambito == AmbitoPermiso::Servidor && !es_estatico_de_servidor(&p.privilegio)
+}
+
 /// Privilegios de todo el servidor en MariaDB. `REPLICATION CLIENT` es el
 /// nombre antiguo de `BINLOG MONITOR` (10.5): vale en todas las versiones y
 /// la lectura lo traduce.
@@ -671,12 +683,20 @@ pub(super) fn sql_cambio(d: Dialecto, c: &Cambio) -> Result<Vec<String>> {
                     s
                 }
                 // Un rol no inicia sesión: en MySQL 8 se crea ya bloqueado,
-                // así que sus atributos y límites no se escriben.
+                // así que sus atributos no se escriben. El límite de
+                // conexiones (solo MySQL) no cabe en `CREATE ROLE`: va aparte.
                 TipoCuenta::Rol => {
                     if clave.is_some() {
                         return Err(Error::Invalido("Un rol no tiene contraseña".into()));
                     }
-                    format!("CREATE ROLE {}", cuenta_sql(d, cuenta))
+                    let crear = format!("CREATE ROLE {}", cuenta_sql(d, cuenta));
+                    match cuenta.limite_conexiones {
+                        Some(n) if n < 0 => return Err(Error::Invalido("El límite de conexiones no puede ser negativo".into())),
+                        Some(n) if n > 0 && d == Dialecto::MySql => {
+                            return Ok(vec![crear, format!("ALTER USER {} WITH MAX_USER_CONNECTIONS {n}", cuenta_sql(d, cuenta))]);
+                        }
+                        _ => crear,
+                    }
                 }
                 TipoCuenta::RolFijo | TipoCuenta::Grupo => return Err(no_soportado(d, "crear este tipo de cuenta")),
             }
@@ -712,7 +732,15 @@ pub(super) fn sql_cambio(d: Dialecto, c: &Cambio) -> Result<Vec<String>> {
             // caducada en la misma sentencia (cambiar la contraseña quita la
             // marca).
             let caducada = if cuenta.tiene(Atributo::ClaveCaducada) { " PASSWORD EXPIRE" } else { "" };
-            format!("ALTER USER {} IDENTIFIED BY {}{caducada}", cuenta_sql(d, cuenta), d.literal_texto(clave))
+            // MySQL 8.4 trae `mysql_native_password` desactivado y
+            // `IDENTIFIED BY` conserva el método de la cuenta: la contraseña
+            // nueva se guarda con el de siempre de MySQL 8.
+            let metodo = if d == Dialecto::MySql && cuenta.autenticacion.as_deref().is_some_and(|a| a.eq_ignore_ascii_case("mysql_native_password")) {
+                " WITH caching_sha2_password"
+            } else {
+                ""
+            };
+            format!("ALTER USER {} IDENTIFIED{metodo} BY {}{caducada}", cuenta_sql(d, cuenta), d.literal_texto(clave))
         }
         Cambio::Atributo { cuenta, atributo, activo } => match atributo {
             Atributo::Bloqueada => {
@@ -758,13 +786,26 @@ pub(super) fn sql_cambio(d: Dialecto, c: &Cambio) -> Result<Vec<String>> {
         // En MySQL y MariaDB la delegación (`GRANT OPTION`) es de un nivel,
         // no de un privilegio: esto la quita para todos los privilegios de
         // la cuenta sobre ese mismo servidor, base, tabla o rutina.
+        // Salvo los privilegios dinámicos de MySQL 8, que la llevan cada uno
+        // por su cuenta: se quita y se vuelve a dar sin delegación.
+        Cambio::QuitarDelegacion { cuenta, permiso } if dinamico_de_servidor(d, permiso) => {
+            let (p, c) = (privilegio_sql(d, permiso)?, cuenta_sql(d, cuenta));
+            return Ok(vec![format!("REVOKE {p} ON *.* FROM {c}"), format!("GRANT {p} ON *.* TO {c}")]);
+        }
         Cambio::QuitarDelegacion { cuenta, permiso } => {
             format!("REVOKE GRANT OPTION ON {} FROM {}", nivel(d, &permiso.ambito)?, cuenta_sql(d, cuenta))
         }
         // En MySQL 8 un rol concedido no está activo al entrar salvo que
-        // sea uno de sus roles por defecto (`SET DEFAULT ROLE`) o el
-        // servidor tenga `activate_all_roles_on_login`.
-        Cambio::AnadirARol { cuenta, rol } => format!("GRANT {} TO {}", rol_sql(d, rol)?, cuenta_sql(d, cuenta)),
+        // sea uno de sus roles por defecto o el servidor tenga
+        // `activate_all_roles_on_login`: a un usuario se le dejan todos sus
+        // roles por defecto, para que tenga sus permisos al conectar.
+        Cambio::AnadirARol { cuenta, rol } => {
+            let grant = format!("GRANT {} TO {}", rol_sql(d, rol)?, cuenta_sql(d, cuenta));
+            if d == Dialecto::MySql && cuenta.tipo == TipoCuenta::Usuario {
+                return Ok(vec![grant, format!("SET DEFAULT ROLE ALL TO {}", cuenta_sql(d, cuenta))]);
+            }
+            grant
+        }
         Cambio::QuitarDeRol { cuenta, rol } => format!("REVOKE {} FROM {}", rol_sql(d, rol)?, cuenta_sql(d, cuenta)),
         Cambio::AnadirARolDeBase { .. } | Cambio::QuitarDeRolDeBase { .. } => return Err(no_soportado(d, "los roles de base")),
         Cambio::CrearUsuarioEnBase { .. } | Cambio::BorrarUsuarioEnBase { .. } => {
@@ -925,8 +966,17 @@ mod tests {
     #[test]
     fn roles() {
         let u = usuario("ana", "%");
-        assert_eq!(sql(Dialecto::MySql, Cambio::AnadirARol { cuenta: u.clone(), rol: "lectores".into() }), "GRANT `lectores`@`%` TO `ana`@`%`");
-        assert_eq!(sql(Dialecto::MySql, Cambio::AnadirARol { cuenta: u.clone(), rol: "admin@localhost".into() }), "GRANT `admin`@`localhost` TO `ana`@`%`");
+        // A un usuario de MySQL se le dejan sus roles por defecto, para que
+        // estén activos al conectar; a un rol, no (no inicia sesión).
+        assert_eq!(
+            sql_cambio(Dialecto::MySql, &Cambio::AnadirARol { cuenta: u.clone(), rol: "lectores".into() }).unwrap(),
+            ["GRANT `lectores`@`%` TO `ana`@`%`", "SET DEFAULT ROLE ALL TO `ana`@`%`"]
+        );
+        assert_eq!(
+            sql_cambio(Dialecto::MySql, &Cambio::AnadirARol { cuenta: u.clone(), rol: "admin@localhost".into() }).unwrap(),
+            ["GRANT `admin`@`localhost` TO `ana`@`%`", "SET DEFAULT ROLE ALL TO `ana`@`%`"]
+        );
+        assert_eq!(sql(Dialecto::MySql, Cambio::AnadirARol { cuenta: rol(Dialecto::MySql, "jefes"), rol: "lectores".into() }), "GRANT `lectores`@`%` TO `jefes`@`%`");
         assert_eq!(sql(Dialecto::MySql, Cambio::QuitarDeRol { cuenta: u.clone(), rol: "a@b@%".into() }), "REVOKE `a@b`@`%` FROM `ana`@`%`");
         assert_eq!(sql(Dialecto::MariaDb, Cambio::AnadirARol { cuenta: u.clone(), rol: "lec@tores".into() }), "GRANT `lec@tores` TO `ana`@`%`");
         assert_eq!(sql(Dialecto::MariaDb, Cambio::QuitarDeRol { cuenta: u.clone(), rol: "lectores".into() }), "REVOKE `lectores` FROM `ana`@`%`");
@@ -1108,6 +1158,7 @@ mod tests {
             despues.permisos = vec![permiso("SELECT", base.clone()), permiso("INSERT", base.clone()), col];
             let script = sql_cambios(d, &diferencias(&antes, &despues, Some("n'ueva"))).unwrap();
             let rol = |r: &str| if d == Dialecto::MySql { format!("`{r}`@`%`") } else { format!("`{r}`") };
+            let por_defecto = if d == Dialecto::MySql { "SET DEFAULT ROLE ALL TO `ana2`@`localhost`;\n" } else { "" };
             let esperado = format!(
                 "RENAME USER `ana`@`%` TO `ana2`@`%`;\n\
                  RENAME USER `ana2`@`%` TO `ana2`@`localhost`;\n\
@@ -1116,6 +1167,7 @@ mod tests {
                  ALTER USER `ana2`@`localhost` WITH MAX_USER_CONNECTIONS 4;\n\
                  REVOKE {} FROM `ana2`@`localhost`;\n\
                  GRANT {} TO `ana2`@`localhost`;\n\
+                 {por_defecto}\
                  REVOKE GRANT OPTION ON `tienda`.* FROM `ana2`@`localhost`;\n\
                  REVOKE DELETE ON `tienda`.* FROM `ana2`@`localhost`;\n\
                  GRANT INSERT ON `tienda`.* TO `ana2`@`localhost`;\n\
@@ -1129,6 +1181,76 @@ mod tests {
             let script = sql_cambios(d, &cambios_crear(&nueva, Some("x"))).unwrap();
             assert_eq!(script, "CREATE USER `luis`@`%` IDENTIFIED BY 'x';\nGRANT SELECT ON *.* TO `luis`@`%`;\n");
         }
+    }
+
+    #[test]
+    fn mysql_84() {
+        // Contraseña nueva de una cuenta con mysql_native_password (desactivado en 8.4).
+        let mut vieja = usuario("ana", "%");
+        vieja.autenticacion = Some("mysql_native_password".into());
+        assert_eq!(
+            sql(Dialecto::MySql, Cambio::CambiarClave { cuenta: vieja.clone(), clave: "x".into() }),
+            "ALTER USER `ana`@`%` IDENTIFIED WITH caching_sha2_password BY 'x'"
+        );
+        assert_eq!(sql(Dialecto::MariaDb, Cambio::CambiarClave { cuenta: vieja, clave: "x".into() }), "ALTER USER `ana`@`%` IDENTIFIED BY 'x'");
+        let mut nueva = usuario("ana", "%");
+        nueva.autenticacion = Some("caching_sha2_password".into());
+        assert_eq!(sql(Dialecto::MySql, Cambio::CambiarClave { cuenta: nueva, clave: "x".into() }), "ALTER USER `ana`@`%` IDENTIFIED BY 'x'");
+        // Rol nuevo con límite de conexiones.
+        let mut r = rol(Dialecto::MySql, "r");
+        r.limite_conexiones = Some(5);
+        assert_eq!(
+            sql_cambio(Dialecto::MySql, &Cambio::Crear { cuenta: r.clone(), clave: None }).unwrap(),
+            ["CREATE ROLE `r`@`%`", "ALTER USER `r`@`%` WITH MAX_USER_CONNECTIONS 5"]
+        );
+        r.limite_conexiones = None;
+        assert_eq!(sql(Dialecto::MySql, Cambio::Crear { cuenta: r, clave: None }), "CREATE ROLE `r`@`%`");
+    }
+
+    #[test]
+    fn delegacion_de_privilegios_dinamicos_de_mysql() {
+        let d = Dialecto::MySql;
+        let con = |p: &str, e: EstadoPermiso| Permiso { estado: e, ..permiso(p, AmbitoPermiso::Servidor) };
+        let antes = DetalleCuenta {
+            cuenta: usuario("ana", "%"),
+            permisos: vec![con("SELECT", EstadoPermiso::Concedido), con("BACKUP_ADMIN", EstadoPermiso::ConDelegacion)],
+        };
+        // Abrir y guardar sin tocar nada no cambia nada (antes daba
+        // SELECT … WITH GRANT OPTION).
+        assert!(diferencias_en(d, &antes, &antes, None).is_empty());
+        let mut ajustado = antes.clone();
+        ajustar_delegacion(d, &antes, &mut ajustado);
+        assert_eq!(ajustado.permisos, antes.permisos);
+        // Quitar la delegación de un dinámico: solo a él.
+        let mut despues = antes.clone();
+        despues.permisos[1].estado = EstadoPermiso::Concedido;
+        assert_eq!(
+            sql_cambios(d, &diferencias_en(d, &antes, &despues, None)).unwrap(),
+            "REVOKE BACKUP_ADMIN ON *.* FROM `ana`@`%`;\nGRANT BACKUP_ADMIN ON *.* TO `ana`@`%`;\n"
+        );
+        // Quitar la de los estáticos deja la del dinámico, que se vuelve a dar.
+        let antes = DetalleCuenta {
+            cuenta: usuario("ana", "%"),
+            permisos: vec![con("SELECT", EstadoPermiso::ConDelegacion), con("PROCESS", EstadoPermiso::ConDelegacion), con("BACKUP_ADMIN", EstadoPermiso::ConDelegacion)],
+        };
+        let mut despues = antes.clone();
+        despues.permisos[0].estado = EstadoPermiso::Concedido;
+        let mut esperado = despues.clone();
+        ajustar_delegacion(d, &antes, &mut esperado);
+        assert_eq!(esperado.permisos[1].estado, EstadoPermiso::Concedido);
+        assert_eq!(esperado.permisos[2].estado, EstadoPermiso::ConDelegacion);
+        assert_eq!(
+            sql_cambios(d, &diferencias_en(d, &antes, &despues, None)).unwrap(),
+            "REVOKE GRANT OPTION ON *.* FROM `ana`@`%`;\nGRANT BACKUP_ADMIN ON *.* TO `ana`@`%` WITH GRANT OPTION;\n"
+        );
+        // En MariaDB todo el servidor comparte la delegación, como siempre.
+        let antes = DetalleCuenta {
+            cuenta: usuario("ana", "%"),
+            permisos: vec![con("SELECT", EstadoPermiso::Concedido), con("BINLOG ADMIN", EstadoPermiso::ConDelegacion)],
+        };
+        let mut ajustado = antes.clone();
+        ajustar_delegacion(Dialecto::MariaDb, &antes, &mut ajustado);
+        assert!(ajustado.permisos.iter().all(|p| p.estado == EstadoPermiso::ConDelegacion));
     }
 
     #[test]
