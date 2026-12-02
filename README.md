@@ -292,7 +292,17 @@ que se pueden cambiar todos.
 
 ## Instalar
 
-### Paquete .deb
+### Paquete .deb (Debian, Ubuntu y derivadas)
+
+Descarga `dbcontroler_<versión>_amd64.deb` de la página de
+[Releases](https://github.com/Rain1971/DBcontroler/releases) e instálalo:
+
+```sh
+sudo apt install ./dbcontroler_0.1.0_amd64.deb
+```
+
+Necesita GTK 4.16 o posterior (Debian 13, Ubuntu 24.10 o más recientes).
+Para generar el paquete desde el código:
 
 ```sh
 empaquetado/construir-deb.sh
